@@ -1,7 +1,7 @@
 /* DSM — Excel-werkbestand (opslaan en openen), naar het voorbeeld van de assessmentplanner.
    Tabbladen (tabkleur per soort):
      grijs  — Toelichting, Instellingen
-     groen  — invoer, wordt bij openen weer ingelezen: Activiteiten, Relaties, Keuzepunten, Scenario's, Tears, Interventies
+     groen  — invoer, wordt bij openen weer ingelezen: Activiteiten, Relaties, Labels, Keuzepunten, Scenario's, Tears, Interventies
      blauw  — uitvoer van de analyse: DSM oorspronkelijk, DSM voorgesteld, Blokken, Vergelijking, Parallel, Scenariovergelijking
    Bij openen worden alleen de grijze en groene tabbladen gelezen; de uitvoer wordt opnieuw berekend. */
 (function (root) {
@@ -15,7 +15,7 @@
   const R = { rand: true };
   const SOORTKLEUR = { I: ['93B3EC', '0F2A63', ''], H: ['EBAA72', '4A2200', 'H'], B: ['A9D9C2', '0E2E1E', 'B'], V: ['E4DEFB', '3C3489', '◆'] };
   const DIAG = '6E6E69', BLOK = 'FCF0C6', BLOKRAND = '8A6400', ROOD = 'B42318';
-  const BLADNAMEN = { act: 'Activiteiten', rel: 'Relaties', kp: 'Keuzepunten', sc: "Scenario's", tear: 'Tears', iv: 'Interventies', inst: 'Instellingen' };
+  const BLADNAMEN = { act: 'Activiteiten', rel: 'Relaties', kp: 'Keuzepunten', sc: "Scenario's", tear: 'Tears', iv: 'Interventies', lbl: 'Labels', inst: 'Instellingen' };
 
   const titel = (t, bron, uitleg) => [[{ v: t, stijl: { vet: true } }], [bron || ''], [uitleg || ''], []];
   const jaNee = b => (b ? 'ja' : 'nee');
@@ -49,7 +49,9 @@
           if (x) {
             const k = SOORTKLEUR[x.soort] || SOORTKLEUR.I;
             st.vulling = k[0]; st.kleur = k[1]; st.vet = true; v = k[2];
-            if (j > i) { st.kleur = ROOD; v = (k[2] || '') + '↑'; }
+            const lb = x.label ? M.vindLabel(m, x.label) : null;
+            if (lb) v = (k[2] || '') + '·' + lb.letter;
+            if (j > i) { st.kleur = ROOD; v = (v || '') + '↑'; }
           } else if (g) st.vulling = BLOK;
         }
         rij.push({ v, stijl: st });
@@ -64,6 +66,7 @@
       [{ v: '↑', stijl: { kleur: ROOD, vet: true, midden: true, rand: true } }, 'Rode pijl = terugkoppeling (boven de diagonaal): kans op rework'],
       [{ v: '', stijl: { vulling: BLOK, rand: true, dik: 'tblr', dikKleur: BLOKRAND } }, 'Iteratieblok (dikke goudkleurige rand)'],
       [{ v: '1', stijl: { vulling: DIAG, kleur: 'FFFFFF', midden: true, rand: true } }, 'Diagonaal met volgnummer'],
+      ...(m.labels || []).map(l => [{ v: '·' + l.letter, stijl: { vulling: SOORTKLEUR.I[0], kleur: SOORTKLEUR.I[1], vet: true, midden: true, rand: true } }, 'Label ' + l.letter + ': ' + l.naam + (l.wijzigbaar ? ' (kan nog wijzigen)' : ' (ligt vast)') + '. Het label staat altijd achter een punt, ook bij H, B en ◆ (bijv. H·' + l.letter + ').']),
       ['', 'Rij = ontvanger, kolom = leverancier (kolomnummer = volgnummer in de rij).']);
     return { naam, rijen, kolommen: [6, 5, 7, 34, 18].concat(volg.map(() => 4.2)), bevries: { x: 5, y: 5 }, liggend: true, rijhoogte: 18 };
   }
@@ -81,7 +84,7 @@
     const t = [[{ v: 'Werkbestand DSM', stijl: { vet: true } }], [bron], []];
     t.push([{ v: 'Kleuren van de tabbladen', stijl: { vet: true } }]);
     t.push([{ v: 'grijs', stijl: { vulling: KLEUR.toelichting, kleur: 'FFFFFF', vet: true, midden: true } }, 'Toelichting en instellingen']);
-    t.push([{ v: 'groen', stijl: { vulling: KLEUR.invoer, kleur: 'FFFFFF', vet: true, midden: true } }, 'Invoer: Activiteiten, Relaties, Keuzepunten, Scenario\'s, Tears, Interventies. Deze tabbladen worden bij "Openen" weer ingelezen.']);
+    t.push([{ v: 'groen', stijl: { vulling: KLEUR.invoer, kleur: 'FFFFFF', vet: true, midden: true } }, 'Invoer: Activiteiten, Relaties, Labels, Keuzepunten, Scenario\'s, Tears, Interventies. Deze tabbladen worden bij "Openen" weer ingelezen.']);
     t.push([{ v: 'blauw', stijl: { vulling: KLEUR.uitvoer, kleur: 'FFFFFF', vet: true, midden: true } }, 'Uitvoer van de analyse. Wordt bij openen niet gelezen, maar opnieuw berekend.']);
     t.push([], [{ v: 'Werken in Excel', stijl: { vet: true } }],
       ['', 'Je kunt de groene tabbladen in Excel aanvullen of wijzigen en het bestand daarna weer openen in de DSM.'],
@@ -101,14 +104,22 @@
 
     /* Relaties */
     const rl = titel('Relaties', bron, 'Ontvanger heeft iets nodig van Leverancier. Soort: I, H, B of V. Namen staan erbij ter controle; bij openen tellen alleen de ID\'s.');
-    rl.push(['Ontvanger (ID)', 'Ontvanger', 'Leverancier (ID)', 'Leverancier', 'Soort', 'Welke informatie is nodig?', 'Zekerheid', 'Frequentie', 'Bron'].map(v => ({ v, stijl: KOP })));
+    rl.push(['Ontvanger (ID)', 'Ontvanger', 'Leverancier (ID)', 'Leverancier', 'Soort', 'Welke informatie is nodig?', 'Zekerheid', 'Frequentie', 'Bron', 'Label'].map(v => ({ v, stijl: KOP })));
     const p0 = {}; m.activiteiten.forEach((x, i) => { p0[x.id] = i; });
     m.relaties.slice().sort((x, y) => (p0[x.naar] - p0[y.naar]) || (p0[x.van] - p0[y.van])).forEach(r => {
       const k = SOORTKLEUR[r.soort] || SOORTKLEUR.I;
       rl.push([{ v: r.naar, stijl: { rand: true, vet: true } }, { v: (M.vind(m, r.naar) || {}).naam || '', stijl: R }, { v: r.van, stijl: { rand: true, vet: true } }, { v: (M.vind(m, r.van) || {}).naam || '', stijl: R },
-        { v: r.soort, stijl: { rand: true, midden: true, vet: true, vulling: k[0], kleur: k[1] } }, { v: r.info || '', stijl: R }, { v: r.zekerheid || '', stijl: R }, { v: r.frequentie || '', stijl: R }, { v: r.bron || '', stijl: R }]);
+        { v: r.soort, stijl: { rand: true, midden: true, vet: true, vulling: k[0], kleur: k[1] } }, { v: r.info || '', stijl: R }, { v: r.zekerheid || '', stijl: R }, { v: r.frequentie || '', stijl: R }, { v: r.bron || '', stijl: R },
+        (lb => ({ v: r.label || '', stijl: Object.assign({ midden: true, vet: true }, R, lb ? { kleur: lb.kleur } : {}) }))(r.label ? M.vindLabel(m, r.label) : null)]);
     });
-    bladen.push({ naam: BLADNAMEN.rel, rijen: rl, kolommen: [14, 34, 15, 34, 8, 40, 12, 12, 20], bevries: { y: 5 }, tabKleur: KLEUR.invoer, keuzelijsten: [{ bereik: 'E6:E2000', lijst: ['I', 'H', 'B', 'V'] }] });
+    bladen.push({ naam: BLADNAMEN.rel, rijen: rl, kolommen: [14, 34, 15, 34, 8, 40, 12, 12, 20, 8], bevries: { y: 5 }, tabKleur: KLEUR.invoer, keuzelijsten: [{ bereik: 'E6:E2000', lijst: ['I', 'H', 'B', 'V'] }].concat((m.labels || []).length ? [{ bereik: 'J6:J2000', lijst: m.labels.map(l => l.letter) }] : []) });
+
+    /* Labels */
+    const lbb = titel('Labels', bron, 'Per model een eigen lijst; elke relatie hooguit één label (kolom Label op het tabblad Relaties). Lijstnaam in de eerste regel hieronder.');
+    lbb.push(['Letter', 'Betekenis', 'Kan nog wijzigen', 'Kleur (hex)'].map(v => ({ v, stijl: KOP })));
+    lbb.push([{ v: 'Lijst', stijl: { rand: true, vet: true } }, { v: m.labelLijstNaam || '', stijl: R }, { v: '', stijl: R }, { v: '', stijl: R }]);
+    (m.labels || []).forEach(l => lbb.push([{ v: l.letter, stijl: { rand: true, vet: true, midden: true, kleur: l.kleur } }, { v: l.naam, stijl: R }, { v: jaNee(l.wijzigbaar), stijl: Object.assign({ midden: true }, R) }, { v: l.kleur, stijl: R }]));
+    bladen.push({ naam: BLADNAMEN.lbl, rijen: lbb, kolommen: [10, 34, 18, 14], bevries: { y: 5 }, tabKleur: KLEUR.invoer, keuzelijsten: [{ bereik: 'C7:C20', lijst: ['ja', 'nee'] }] });
 
     /* Keuzepunten */
     const kb = titel('Keuzepunten', bron, 'De opties volgen uit de V-relaties. Vul hier de vraag en de naam per optie in; de kolommen Activiteiten en Samenkomst zijn ter informatie.');
@@ -173,6 +184,14 @@
       .forEach(([l, k]) => vb.push([{ v: l, stijl: R }, { v: mo[k], stijl: R }, { v: mv[k], stijl: { rand: true, vet: true } }, { v: mv[k] - mo[k], stijl: Object.assign({}, R, mv[k] < mo[k] ? { kleur: '0F6E56', vet: true } : mv[k] > mo[k] ? { kleur: ROOD, vet: true } : {}) }]));
     vb.push([{ v: 'Iteratieblokken (≥ 2 activiteiten)', stijl: R }, { v: a.aantalIteratieblokken, stijl: R }, { v: a.aantalIteratieblokken, stijl: R }, { v: '', stijl: R }]);
     vb.push([{ v: 'Activiteiten in grootste blok', stijl: R }, { v: a.grootsteBlok, stijl: R }, { v: a.grootsteBlok, stijl: R }, { v: '', stijl: R }]);
+    if ((m.labels || []).length) {
+      const lo = M.labelTelling(m, a.oorspronkelijk), lv = M.labelTelling(m, a.volgorde);
+      vb.push([], [{ v: 'Terugkoppelingen per label (' + (m.labelLijstNaam || 'labels') + ')', stijl: { vet: true } }]);
+      vb.push(['Label', 'Relaties', 'Terugk. oorspronkelijk', 'Terugk. voorgesteld'].map(v => ({ v, stijl: KOP })));
+      m.labels.forEach(l => vb.push([{ v: l.letter + ' ' + l.naam + (l.wijzigbaar ? ' (kan wijzigen)' : ' (ligt vast)'), stijl: Object.assign({ kleur: l.kleur }, R) }, { v: lo.per[l.letter].relaties, stijl: R }, { v: lo.per[l.letter].terug, stijl: R }, { v: lv.per[l.letter].terug, stijl: { rand: true, vet: true } }]));
+      vb.push([{ v: 'Geen label', stijl: R }, { v: lo.geen.relaties, stijl: R }, { v: lo.geen.terug, stijl: R }, { v: lv.geen.terug, stijl: { rand: true, vet: true } }]);
+      vb.push([{ v: 'Terugkoppelingen op informatie die nog kan wijzigen', stijl: { rand: true, vet: true } }, { v: '', stijl: R }, { v: lo.wijzigbaarTerug, stijl: R }, { v: lv.wijzigbaarTerug, stijl: { rand: true, vet: true } }]);
+    }
     vb.push([], [{ v: 'Terugkoppelingen in de voorgestelde volgorde', stijl: { vet: true } }]);
     vb.push(['Ontvanger', 'Leverancier', 'Soort', 'Afstand'].map(v => ({ v, stijl: KOP })));
     (mv.lijst || []).forEach(x => { const r = M.vindRelatie(m, x.van, x.naar); vb.push([{ v: x.naar + ' ' + ((M.vind(m, x.naar) || {}).naam || ''), stijl: R }, { v: x.van + ' ' + ((M.vind(m, x.van) || {}).naam || ''), stijl: R }, { v: r ? r.soort : '', stijl: Object.assign({ midden: true }, R) }, { v: x.afstand, stijl: R }]); });
@@ -250,6 +269,12 @@
     nieuw.forEach(x => { x.id = 'A' + String(m.volgendeNummer++).padStart(3, '0'); });
 
     const bestaat = id => m.activiteiten.some(a => a.id === id);
+    const lblRijen = onderKop(await blad(BLADNAMEN.lbl), 'Letter');
+    if (lblRijen) {
+      const lijst = [];
+      lblRijen.forEach(r => { if (tekst(r[0]).toLowerCase() === 'lijst') { m.labelLijstNaam = tekst(r[1]); return; } lijst.push({ letter: tekst(r[0]), naam: tekst(r[1]), wijzigbaar: tekst(r[2]).toLowerCase() !== 'nee', kleur: tekst(r[3]) }); });
+      m.labels = M.schoonLabels(lijst);
+    }
     (onderKop(await blad(BLADNAMEN.rel), 'Ontvanger (ID)') || []).forEach((r, i) => {
       const naar = tekst(r[0]).toUpperCase(), van = tekst(r[2]).toUpperCase(), soort = tekst(r[4]).toUpperCase() || 'I';
       const plek = bron + ', Relaties rij ' + (i + 6);
@@ -257,7 +282,9 @@
       if (van === naar) { fouten.push({ bron: plek, melding: 'Relatie van een activiteit met zichzelf (' + van + ').', herstel: 'Verwijder deze regel.' }); return; }
       if (!['I', 'H', 'B', 'V', 'A'].includes(soort)) { fouten.push({ bron: plek, melding: 'Onbekende soort "' + soort + '".', herstel: 'Gebruik I, H, B of V.' }); return; }
       if (m.relaties.some(x => x.van === van && x.naar === naar)) { fouten.push({ bron: plek, melding: 'Relatie ' + van + ' → ' + naar + ' staat er dubbel in.', herstel: 'Laat één regel staan.' }); return; }
-      m.relaties.push({ van, naar, soort: soort === 'A' ? 'I' : soort, info: tekst(r[5]), zekerheid: tekst(r[6]), frequentie: tekst(r[7]), bron: tekst(r[8]) });
+      const lb = tekst(r[9]).toUpperCase();
+      if (lb && !m.labels.some(l => l.letter === lb)) fouten.push({ bron: plek, melding: 'Onbekend label "' + lb + '"; het label is weggelaten.', herstel: 'Gebruik een letter van het tabblad Labels.' });
+      m.relaties.push({ van, naar, soort: soort === 'A' ? 'I' : soort, info: tekst(r[5]), zekerheid: tekst(r[6]), frequentie: tekst(r[7]), bron: tekst(r[8]), label: m.labels.some(l => l.letter === lb) ? lb : '' });
     });
 
     (onderKop(await blad(BLADNAMEN.kp), 'Beslisactiviteit (ID)') || []).forEach(r => {

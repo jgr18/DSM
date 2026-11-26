@@ -76,7 +76,8 @@
       "info": "Klanteisen en randvoorwaarden",
       "zekerheid": "",
       "frequentie": "",
-      "bron": ""
+      "bron": "",
+      "label": "D"
     },
     {
       "van": "A001",
@@ -85,7 +86,8 @@
       "info": "Prestatie-eisen",
       "zekerheid": "",
       "frequentie": "",
-      "bron": ""
+      "bron": "",
+      "label": "D"
     },
     {
       "van": "A002",
@@ -94,7 +96,8 @@
       "info": "Gekozen concept",
       "zekerheid": "",
       "frequentie": "",
-      "bron": ""
+      "bron": "",
+      "label": "D"
     },
     {
       "van": "A003",
@@ -103,7 +106,8 @@
       "info": "Belastingen en toleranties",
       "zekerheid": "",
       "frequentie": "",
-      "bron": ""
+      "bron": "",
+      "label": "V"
     },
     {
       "van": "A004",
@@ -112,7 +116,8 @@
       "info": "Goedgekeurde berekening",
       "zekerheid": "",
       "frequentie": "",
-      "bron": ""
+      "bron": "",
+      "label": "D"
     },
     {
       "van": "A005",
@@ -121,7 +126,8 @@
       "info": "Voorlopige afmetingen",
       "zekerheid": "",
       "frequentie": "",
-      "bron": ""
+      "bron": "",
+      "label": "V"
     },
     {
       "van": "A005",
@@ -130,7 +136,8 @@
       "info": "Geometrie en belastingpunten",
       "zekerheid": "",
       "frequentie": "",
-      "bron": ""
+      "bron": "",
+      "label": "V"
     },
     {
       "van": "A006",
@@ -139,7 +146,8 @@
       "info": "Materiaaleigenschappen (E-modulus, vloeigrens)",
       "zekerheid": "",
       "frequentie": "",
-      "bron": ""
+      "bron": "",
+      "label": "I"
     },
     {
       "van": "A006",
@@ -148,7 +156,8 @@
       "info": "Materiaal en hoeveelheden",
       "zekerheid": "",
       "frequentie": "",
-      "bron": ""
+      "bron": "",
+      "label": ""
     },
     {
       "van": "A005",
@@ -157,7 +166,8 @@
       "info": "Stuklijst",
       "zekerheid": "",
       "frequentie": "",
-      "bron": ""
+      "bron": "",
+      "label": ""
     },
     {
       "van": "A005",
@@ -166,7 +176,8 @@
       "info": "Vrijgegeven tekeningen",
       "zekerheid": "",
       "frequentie": "",
-      "bron": ""
+      "bron": "",
+      "label": "D"
     },
     {
       "van": "A006",
@@ -175,7 +186,8 @@
       "info": "Veiligheidsblad materiaal",
       "zekerheid": "",
       "frequentie": "",
-      "bron": ""
+      "bron": "",
+      "label": ""
     },
     {
       "van": "A008",
@@ -184,7 +196,8 @@
       "info": "Gereed prototype",
       "zekerheid": "",
       "frequentie": "",
-      "bron": ""
+      "bron": "",
+      "label": ""
     },
     {
       "van": "A009",
@@ -193,7 +206,8 @@
       "info": "Testrapport",
       "zekerheid": "",
       "frequentie": "",
-      "bron": ""
+      "bron": "",
+      "label": ""
     },
     {
       "van": "A007",
@@ -202,7 +216,8 @@
       "info": "Kostprijs",
       "zekerheid": "",
       "frequentie": "",
-      "bron": ""
+      "bron": "",
+      "label": "I"
     },
     {
       "van": "A011",
@@ -211,7 +226,8 @@
       "info": "Klantgoedkeuring",
       "zekerheid": "",
       "frequentie": "",
-      "bron": ""
+      "bron": "",
+      "label": ""
     },
     {
       "van": "A009",
@@ -220,7 +236,8 @@
       "info": "Testbevindingen",
       "zekerheid": "",
       "frequentie": "",
-      "bron": ""
+      "bron": "",
+      "label": ""
     },
     {
       "van": "A008",
@@ -229,7 +246,8 @@
       "info": "Bouwervaringen",
       "zekerheid": "",
       "frequentie": "",
-      "bron": ""
+      "bron": "",
+      "label": ""
     },
     {
       "van": "A010",
@@ -238,7 +256,8 @@
       "info": "Productie-instructies",
       "zekerheid": "",
       "frequentie": "",
-      "bron": ""
+      "bron": "",
+      "label": ""
     }
   ],
   "zelfiteraties": [],
@@ -248,5 +267,26 @@
     "tijdlimietMs": 3000
   },
   "instellingenversie": 1,
-  "analyse": null
+  "analyse": null,
+  "labelLijstNaam": "Zekerheid van de informatie",
+  "labels": [
+    {
+      "letter": "I",
+      "naam": "Indicatief",
+      "kleur": "9A3412",
+      "wijzigbaar": true
+    },
+    {
+      "letter": "V",
+      "naam": "Voorlopig",
+      "kleur": "7A5200",
+      "wijzigbaar": true
+    },
+    {
+      "letter": "D",
+      "naam": "Definitief",
+      "kleur": "0F6E56",
+      "wijzigbaar": false
+    }
+  ]
 }

@@ -192,13 +192,14 @@
     },
     {
       naam: 'Excel-werkbestand: opslaan en weer openen',
-      uitleg: 'Het voorbeeldmodel met een keuzepunt, een scenario en een tear wordt als .xlsx opgeslagen en weer ingelezen. Activiteiten, relaties, keuzepunt, scenario, tear, interventie en instellingen moeten gelijk blijven.',
+      uitleg: 'Het voorbeeldmodel met een keuzepunt, een scenario en een tear wordt als .xlsx opgeslagen en weer ingelezen. Activiteiten, relaties, labels, keuzepunt, scenario, tear, interventie en instellingen moeten gelijk blijven.',
       async test() {
         const S = DSM.scenario, m = M.normaliseer(JSON.parse(JSON.stringify(DSM.voorbeeld)));
         M.zetRelatie(m, 'A005', 'A007', 'V'); M.zetRelatie(m, 'A005', 'A008', 'V'); DSM.keuze.zetVraag(m, 'A005', 'Welk prototype?');
         DSM.keuze.zetOptieNaam(m, 'A005', 'A007', 'Snel prototype'); m.instellingen.maxExact = 7; S.zorgVoor(m);
         const sc = S.nieuwScenario(m, 'Proef'); S.zetKeuze(m, sc.id, 'A005', 'A008');
         S.zetTear(m, sc.id, { van: 'A006', naar: 'A004', aanname: 'Staal S235', controleNa: 'A006', verantwoordelijke: 'Engineering' });
+        M.zetLabel(m, 'A001', 'A002', 'D'); M.wijzigLabel(m, 'V', 'naam', 'Voorlopig (concept)'); m.labelLijstNaam = 'Zekerheid';
         M.voegInterventieToe(m, { datum: '2026-11-16', maatregel: 'Tear met aanname', betreft: [{ soort: 'rel', naam: 'A006>A004' }, { soort: 'blok', naam: 'A004 A005 A006' }, { soort: 'scen', naam: 'S1' }], wat: 'Rekenen met staal S235', reden: 'Blok B4 verkleinen', overlegdMet: 'Engineering', status: 'Akkoord' });
         m.analyse = A.analyseer(m);
         const bytes = DSM.xlsx.maak(DSM.excelio.werkbestandBladen(m));
@@ -208,8 +209,31 @@
           n.keuzepunten.A005 && n.keuzepunten.A005.vraag === 'Welk prototype?' && n.keuzepunten.A005.namen.A007 === 'Snel prototype' &&
           n.scenarios.length === 1 && n.scenarios[0].keuzes.A005 === 'A008' && n.scenarios[0].tears.length === 1 && n.scenarios[0].tears[0].aanname === 'Staal S235' &&
           n.instellingen.maxExact === 7 && n.volgendeNummer === m.volgendeNummer &&
+          n.labelLijstNaam === 'Zekerheid' && n.labels.map(l => l.letter + l.naam + l.wijzigbaar).join() === m.labels.map(l => l.letter + l.naam + l.wijzigbaar).join() && M.vindRelatie(n, 'A001', 'A002').label === 'D' &&
           n.interventies.length === 1 && n.interventies[0].id === 'I001' && n.interventies[0].status === 'Akkoord' && n.interventies[0].maatregel === 'Tear met aanname' && JSON.stringify(n.interventies[0].betreft) === JSON.stringify(m.interventies[0].betreft);
         return { ok, detail: n ? n.activiteiten.length + ' activiteiten, ' + n.relaties.length + ' relaties, ' + n.scenarios.length + ' scenario, ' + res.fouten.length + ' meldingen · ' + bytes.length + ' bytes' : 'niet gelezen' };
+      }
+    },
+    {
+      naam: 'Labels: standaardlijst, één label per relatie en telling',
+      uitleg: 'Nieuw model heeft de lijst Zekerheid (I, V, D). A ↔ B: B → A krijgt V (kan wijzigen), A → B krijgt D (ligt vast). In volgorde A, B is B → A de terugkoppeling: 1 op wijzigbare informatie.',
+      test() {
+        const m = bouw(['a', 'b'], [['A001', 'A002'], ['A002', 'A001']]);
+        const std = m.labels.map(l => l.letter + (l.wijzigbaar ? '+' : '-')).join(' ');
+        M.zetLabel(m, 'A002', 'A001', 'V'); M.zetLabel(m, 'A001', 'A002', 'D'); M.zetLabel(m, 'A001', 'A002', 'X');
+        const t = M.labelTelling(m, ['A001', 'A002']);
+        return { ok: std === 'I+ V+ D-' && M.vindRelatie(m, 'A001', 'A002').label === '' && t.wijzigbaarTerug === 1 && t.vastTerug === 0 && t.per.V.terug === 1, detail: 'lijst ' + std + ' · op wijzigbare info ' + t.wijzigbaarTerug + ' · onbekend label X geweigerd' };
+      }
+    },
+    {
+      naam: 'Labels: oud bestand en verwijderd label',
+      uitleg: 'Een bestand zonder labellijst krijgt de lijst Zekerheid; een relatielabel dat niet in de lijst staat, vervalt. Verwijder je een label, dan vervalt het bij de relaties.',
+      test() {
+        const oud = { activiteiten: [{ id: 'A001', naam: 'a' }, { id: 'A002', naam: 'b' }], relaties: [{ van: 'A001', naar: 'A002', soort: 'I', label: 'Q' }, { van: 'A002', naar: 'A001', soort: 'H', label: 'D' }] };
+        const m = M.normaliseer(oud);
+        const ok1 = m.labels.length === 3 && M.vindRelatie(m, 'A001', 'A002').label === '' && M.vindRelatie(m, 'A002', 'A001').label === 'D';
+        M.verwijderLabel(m, 'D');
+        return { ok: ok1 && M.vindRelatie(m, 'A002', 'A001').label === '' && m.labels.length === 2, detail: 'labels na openen: ' + (ok1 ? 'goed' : 'fout') + ' · na verwijderen D: ' + m.labels.map(l => l.letter).join(' ') };
       }
     },
     {

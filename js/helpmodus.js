@@ -3,6 +3,7 @@
 (function () {
   'use strict';
   const REGELS = [
+    ['.lbl', 'labels'], ['.lbl-hoek', 'labels'],
     ['.knop-link', 'start'], ['.versie', 'versies'], ['#status', 'verouderd'], ['#knop-analyse', 'analyse-uitvoeren'],
     ['.bestand', 'opslaan'], ['#exp-xlsx', 'opslaan'], ['#exp-json', 'opslaan'], ['.afdrukkeuze', 'rapport'], ['#exp-print', 'rapport'], ['.afdruk', 'rapport'], ['#modelnaam', 'opslaan'], ['#meta', 'versies'],
     ['.groeplabel', 'werkwijze'],
@@ -20,7 +21,7 @@
     ['.blokken', 'iteratieblok'], ['.niveaus', 'parallel'], ['.impact', 'impact'], ['#impact-keus', 'impact'],
     ['#uitlegpaneel', 'soorten-vergelijking'], ['.uitlegpop', 'soorten-vergelijking'], ['.vergelijk', 'soorten-vergelijking'],
     ['[data-greep]', 'activiteiten'], ['#plak', 'activiteiten'], ['#plak-knop', 'activiteiten'], ['#snel', 'activiteiten'], ['#act-rijen', 'activiteiten'],
-    ['#keuzepaneel', 'keuzepunt'], ['[data-sc-keuze]', 'keuze-scenario'], ['.alt-label', 'keuzepunt'], ['[data-naar-iv]', 'interventie-vastleggen'], ['#iv-maatregel', 'maatregelen'], ['.ivform', 'interventie-vastleggen'], ['.ivlijst', 'interventie-vastleggen'], ['#mk', 'relaties'], ['#relpaneel', 'relaties'], ['.legenda-hint', 'soorten']
+    ['#keuzepaneel', 'keuzepunt'], ['[data-sc-keuze]', 'keuze-scenario'], ['.alt-label', 'keuzepunt'], ['[data-naar-iv]', 'interventie-vastleggen'], ['#iv-maatregel', 'maatregelen'], ['.ivform', 'interventie-vastleggen'], ['.ivlijst', 'interventie-vastleggen'], ['#labelpaneel', 'labels'], ['.labelkeuze', 'labels'], ['#mk', 'relaties'], ['#relpaneel', 'relaties'], ['.legenda-hint', 'soorten']
   ];
   const UITLEG = { I: 'soort-I', H: 'soort-H', B: 'soort-B', V: 'soort-V', T: 'terugkoppeling', K: 'iteratieblok', X: 'tear', M: 'kenmerken' };
   const TAB = { activiteiten: 'activiteiten', relaties: 'relaties', analyse: 'analyse', vergelijking: 'vergelijking', scenarios: 'tears', interventies: 'interventies', rapport: 'rapport' };
@@ -32,7 +33,7 @@
   function bepaal(el) {
     if (!el || !el.closest) return null;
     const tab = el.closest('.tabs [data-tab]'); if (tab) return { id: TAB[tab.dataset.tab] || 'werkwijze', el: tab };
-    const u = el.closest('[data-uitleg]'); if (u) return { id: UITLEG[u.dataset.uitleg] || 'soorten', el: u };
+    const u = el.closest('[data-uitleg]'); if (u) return { id: UITLEG[u.dataset.uitleg] || (u.dataset.uitleg.indexOf('L:') === 0 ? 'labels' : 'soorten'), el: u };
     const s = el.closest('.soorten [data-soort]'); if (s) return { id: s.dataset.soort ? 'soort-' + s.dataset.soort : 'relaties', el: s };
     for (const [sel, id] of REGELS) { const x = el.closest(sel); if (x) return { id, el: x }; }
     const huidig = document.querySelector('.tabs [aria-current="page"]');

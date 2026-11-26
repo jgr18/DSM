@@ -50,6 +50,8 @@
   function render() {
     renderKop(); renderTabs();
     ({ activiteiten: renderActiviteiten, relaties: renderRelaties, analyse: renderAnalyse, vergelijking: renderVergelijking, scenarios: renderScenarios, interventies: renderInterventies, rapport: renderRapport })[ui.tab]();
+    if (ui.labelFilter && !M.vindLabel(m, ui.labelFilter)) ui.labelFilter = null;
+    pasLabelFilterToe();
   }
   function naarTab(tab) { ui.tab = tab; wisMeldingen(); render(); window.scrollTo(0, 0); }
 
@@ -287,10 +289,11 @@
             klas = 'tear t-' + rel.soort + (tearK === 'open' ? ' tear-open' : ''); txt = '✂';
             titel = 'Tear: ' + r + ' begint vóór ' + c + ' klaar is (' + SOORTEN[rel.soort].kort + ')' + (tearK === 'open' ? ' — B-tear niet afgestemd' : '') + '. In dit scenario telt de relatie niet mee.';
           } else if (rel) {
-            klas = 's-' + rel.soort; txt = letter(rel.soort);
+            klas = 's-' + rel.soort + (rel.label ? ' met-label' : ''); txt = celInhoud(rel);
             if (o.markeerTerug && j > i) klas += ' fb';
             if (o.kenmerkStip && heeftKenmerk(rel)) klas += ' kenm';
-            titel = r + ' heeft informatie nodig van ' + c + ' (' + SOORTEN[rel.soort].kort + ')' + (rel.info ? ': ' + rel.info : '');
+            titel = r + ' heeft informatie nodig van ' + c + ' (' + SOORTEN[rel.soort].kort + labelTitel(rel) + ')' + (rel.info ? ': ' + rel.info : '');
+            if (rel.label) klas += ' lb-' + rel.label;
           } else if (rGroot && blokVan[c] === rb) klas = 'blok';
           else if (o.markeerTerug && j > i) klas = 'boven';
         }
@@ -386,8 +389,8 @@
       '<p class="uitleg">Klik in de rij van de <b>ontvanger</b> op de kolom van de <b>leverancier</b>. Lege cel = geen relatie.</p></div></div>' +
       legenda(false) +
       '<div class="matrixkader" id="mk" tabindex="0" aria-label="Relatiematrix. Pijltjes verplaatsen, I H B A kiest soort, Delete wist, Enter gaat naar de volgende cel.">' + bouwMatrix(relVolgorde(), { kenmerkStip: true }) + '</div>' +
-      '<p class="klein">Toetsenbord (klik eerst in de matrix): pijltjes = cel verplaatsen · I / H / B / V = soort · Delete of 0 = geen relatie · Enter = volgende cel in de rij</p></section>' +
-      '<aside class="kolom smal"><div class="paneel" id="relpaneel"></div><div class="paneel keuzepaneel" id="keuzepaneel" hidden></div><div class="paneel uitlegpaneel" id="uitlegpaneel" aria-live="polite">' + uitlegStandaard() + '</div>' +
+      '<p class="klein">Toetsenbord (klik eerst in de matrix): pijltjes = cel verplaatsen · I / H / B / V = soort · Delete of 0 = geen relatie' + (m.labels.length ? ' · 1–' + m.labels.length + ' = label, − = geen label' : '') + ' · Enter = volgende cel in de rij</p></section>' +
+      '<aside class="kolom smal"><div class="paneel" id="relpaneel"></div><div class="paneel keuzepaneel" id="keuzepaneel" hidden></div>' + labelBeheer() + '<div class="paneel uitlegpaneel" id="uitlegpaneel" aria-live="polite">' + uitlegStandaard() + '</div>' +
       '<div class="paneel"><div class="rij tussen"><span>Relaties</span><b id="tel-rel">' + m.relaties.length + '</b></div><div class="rij tussen"><span>Zonder informatie-omschrijving</span><b id="tel-info">' + zonderInfo + '</b></div>' +
       '<p class="klein">De DSM analyse rekent met precies deze gegevens.</p></div></aside>';
     if (ui.sel && (!act(ui.sel.van) || !act(ui.sel.naar))) ui.sel = null;
@@ -399,6 +402,12 @@
   /* Chip voor een relatiesoort; Informatie is een blauw vakje zonder letter. */
   const letter = k => (k === 'I' ? '' : k === 'V' ? '◆' : k);
   const K = DSM.keuze;
+  /* Inhoud van een relatievakje: soortteken (blauw = geen teken) en (v0.9) het label, altijd klein in de hoek. */
+  function celInhoud(rel) {
+    const l = rel.label ? M.vindLabel(m, rel.label) : null;
+    return letter(rel.soort) + (l ? '<span class="lbl-hoek" style="background:#' + l.kleur + '">' + l.letter + '</span>' : '');
+  }
+  const labelTitel = rel => { const l = rel.label ? M.vindLabel(m, rel.label) : null; return l ? ' · ' + l.naam + (l.wijzigbaar ? ' (kan nog wijzigen)' : ' (ligt vast)') : ''; };
   const chipSoort = (k, stijl) => '<span class="chip ' + k + '"' + (stijl ? ' style="' + stijl + '"' : '') + ' aria-label="' + (SOORTEN[k] ? SOORTEN[k].kort : k) + '">' + letter(k) + '</span>';
 
   /* ---------- uitleg bij de relatiesoorten (en de overige legenda-items) ---------- */
@@ -430,6 +439,11 @@
       Object.keys(SOORTEN).map(k => '<tr' + (k === actief ? ' class="actief"' : '') + '><td>' + chipSoort(k) + SOORTEN[k].kort + '</td><td>' + VERGELIJK[k] + '</td></tr>').join('') + '</tbody></table>';
   }
   function bouwUitleg(k) {
+    if (k && k.indexOf('L:') === 0) {
+      const l = M.vindLabel(m, k.slice(2)); if (!l) return '';
+      const n = m.relaties.filter(r => r.label === l.letter).length;
+      return '<h3 class="uitlegkop"><span class="chip lblchip" style="background:#' + l.kleur + '">' + l.letter + '</span>' + esc(l.naam) + '</h3><p class="uitleg">Label uit de lijst <b>' + esc(m.labelLijstNaam || 'Labels') + '</b>. ' + (l.wijzigbaar ? 'Deze informatie <b>kan nog wijzigen</b>: staat de relatie boven de diagonaal, dan is er kans op rework.' : 'Deze informatie <b>ligt vast</b>: ook boven de diagonaal is de kans op rework klein.') + '</p><p class="klein">' + n + ' relatie(s) met dit label. Klik op het label in de legenda om ze te laten oplichten. Labels veranderen de optimalisatie niet.</p>';
+    }
     const u = UITLEG[k]; if (!u) return '';
     const isSoort = !!SOORTEN[k];
     const kop = isSoort ? chipSoort(k) + SOORTEN[k].naam : u.chip + u.titel;
@@ -472,12 +486,96 @@
     return '<div class="legendakader"><div class="legenda" aria-label="Legenda; wijs een item aan voor uitleg">' +
       Object.keys(SOORTEN).map(k => item(k, chipSoort(k), SOORTEN[k].kort)).join('') +
       (analyse ? item('T', UITLEG.T.chip, 'Terugkoppeling (boven diagonaal)') + item('K', UITLEG.K.chip, 'Iteratieblok') + (analyse === 'scenario' ? item('X', UITLEG.X.chip, 'Tear') : '')
-               : item('M', UITLEG.M.chip, 'Aanvullende kenmerken ingevuld')) +
-      '<span class="legenda-hint">ⓘ wijs aan voor uitleg</span></div>' +
+               : item('M', UITLEG.M.chip, 'Aanvullende kenmerken ingevuld')) + legendaLabels() +
+      '<span class="legenda-hint">ⓘ wijs aan voor uitleg' + (m.relaties.some(r => r.label) ? ' · klik een label om het te laten oplichten' : '') + '</span></div>' +
       (analyse ? '<div id="uitlegpop" class="uitlegpop" role="tooltip" hidden></div>' : '') + '</div>';
   }
 
   function renderRelPaneel() { renderRelPaneelBasis(); renderKeuzePaneel(); }
+  /* Kengetal: terugkoppelingen op informatie die nog kan wijzigen (volgens het label). */
+  function labelMaat(volg) {
+    if (!m.relaties.some(r => r.label)) return '';
+    const t = M.labelTelling(m, volg);
+    return '<span class="maat" title="Terugkoppelingen waarvan het label aangeeft dat de informatie nog kan wijzigen: kans op rework.">Op wijzigbare informatie <b>' + t.wijzigbaarTerug + '</b></span>';
+  }
+  function labelVergelijkTabel(a) {
+    if (!m.labels.length) return '';
+    const o = M.labelTelling(m, a.oorspronkelijk), v = M.labelTelling(m, a.volgorde);
+    const rij = (kop, x, y) => '<tr><td>' + kop + '</td><td class="num">' + x.relaties + '</td><td class="num">' + x.terug + '</td><td class="num"><b>' + y.terug + '</b></td></tr>';
+    return '<h3>Terugkoppelingen per label <span class="klein" style="font-weight:400">(' + esc(m.labelLijstNaam || 'labels') + ')</span></h3><table class="lijst"><thead><tr><th>Label</th><th class="num">Relaties</th><th class="num">Terugk. oorspronkelijk</th><th class="num">Terugk. voorgesteld</th></tr></thead><tbody>' +
+      m.labels.map(l => rij('<span class="chip lblchip" style="background:#' + l.kleur + '">' + l.letter + '</span> ' + esc(l.naam) + (l.wijzigbaar ? ' <span class="klein">· kan wijzigen</span>' : ' <span class="klein">· ligt vast</span>'), o.per[l.letter], v.per[l.letter])).join('') +
+      rij('<span class="chip leeg">∅</span> Geen label', o.geen, v.geen) +
+      '</tbody></table><p class="klein">Voorgestelde volgorde: <b>' + v.wijzigbaarTerug + '</b> terugkoppeling(en) op informatie die nog kan wijzigen (kans op rework) en ' + v.vastTerug + ' op informatie die vastligt. Labels veranderen de optimalisatie niet.</p>';
+  }
+
+  function kiesLabel(letter) {
+    if (!ui.sel || ui.sel.van === ui.sel.naar) return;
+    if (!M.vindRelatie(m, ui.sel.van, ui.sel.naar)) { toonFouten([{ bron: 'Label', melding: 'Deze cel heeft geen relatie.', herstel: 'Kies eerst een soort (I, H, B of V), daarna een label.' }]); return; }
+    if (M.zetLabel(m, ui.sel.van, ui.sel.naar, letter)) { na(); vernieuwRelCel(); renderRelPaneel(); }
+  }
+  inhoud.addEventListener('click', e => { const b = e.target.closest('[data-label-kies]'); if (b && ui.tab === 'relaties') kiesLabel(b.dataset.labelKies); });
+
+  /* Beheer van de labellijst van dit model (paneel op Relaties). */
+  function labelBeheer() {
+    const open = ui.labelsOpen;
+    let h = '<div class="paneel" id="labelpaneel"><button class="uitklap" data-labels-open aria-expanded="' + !!open + '"><span><b>Labels</b> <span class="klein">' + esc(m.labelLijstNaam || '') + ' · ' + m.labels.map(l => l.letter).join(' ') + '</span></span><span aria-hidden="true">' + (open ? '▴' : '▾') + '</span></button>';
+    if (open) {
+      h += '<p class="klein">Per model een eigen lijst; elke relatie krijgt hooguit één label. Labels beschrijven de relatie en tellen mee in de kengetallen, maar veranderen de optimalisatie niet.</p>' +
+        '<label class="veld">Naam van de lijst<input data-lbl-lijst value="' + esc(m.labelLijstNaam || '') + '"></label>' +
+        '<table class="lijst labeltabel"><thead><tr><th>Letter</th><th>Betekenis</th><th title="Kan de informatie nog wijzigen?">Kan wijzigen</th><th>Kleur</th><th></th></tr></thead><tbody>' +
+        m.labels.map((l, n) => '<tr><td><input class="lbl-letter" maxlength="1" data-lbl="' + l.letter + '" data-veld="letter" value="' + l.letter + '" aria-label="Letter"></td><td><input data-lbl="' + l.letter + '" data-veld="naam" value="' + esc(l.naam) + '" aria-label="Betekenis van ' + l.letter + '"></td>' +
+          '<td style="text-align:center"><input type="checkbox" data-lbl="' + l.letter + '" data-veld="wijzigbaar"' + (l.wijzigbaar ? ' checked' : '') + ' aria-label="' + l.letter + ' kan nog wijzigen"></td>' +
+          '<td><input type="color" data-lbl="' + l.letter + '" data-veld="kleur" value="#' + l.kleur + '" aria-label="Kleur van ' + l.letter + '"></td>' +
+          '<td class="rechts" style="white-space:nowrap"><button class="knop klein-k" data-lbl-op="' + l.letter + '" aria-label="' + l.letter + ' omhoog"' + (n ? '' : ' disabled') + '>↑</button><button class="knop klein-k gevaar" data-lbl-weg="' + l.letter + '" aria-label="' + l.letter + ' verwijderen">✕</button></td></tr>').join('') +
+        '</tbody></table>' +
+        (m.labels.length < M.MAX_LABELS ? '<div class="rij"><input id="lbl-nieuw-letter" class="lbl-letter" maxlength="1" placeholder="X" aria-label="Letter nieuw label"><input id="lbl-nieuw-naam" placeholder="Betekenis" style="flex:1;min-width:0" aria-label="Betekenis nieuw label"><button class="knop klein-k" data-lbl-nieuw>+ Toevoegen</button></div>' : '') +
+        '<div class="rij"><button class="knop klein-k" data-lbl-sjabloon>Sjabloon Zekerheid (I, V, D) herstellen</button></div>' +
+        '<p class="klein">De volgorde bepaalt de toetsen 1–9. "Kan wijzigen" telt mee in de kengetallen: een terugkoppeling op informatie die nog kan wijzigen is een kans op rework.</p>';
+    }
+    return h + '</div>';
+  }
+  inhoud.addEventListener('click', e => {
+    if (ui.tab !== 'relaties') return;
+    const t = e.target;
+    if (t.closest('[data-labels-open]')) { ui.labelsOpen = !ui.labelsOpen; vervangLabelBeheer(); return; }
+    const op = t.closest('[data-lbl-op]'); if (op) { M.verplaatsLabel(m, op.dataset.lblOp, -1); na(); renderRelaties(); return; }
+    const weg = t.closest('[data-lbl-weg]');
+    if (weg) { const l = weg.dataset.lblWeg, n = m.relaties.filter(r => r.label === l).length; if (n && !confirm('Label ' + l + ' verwijderen? Bij ' + n + ' relatie(s) vervalt dit label.')) return; M.verwijderLabel(m, l); na(); renderRelaties(); return; }
+    if (t.closest('[data-lbl-nieuw]')) { const f = M.voegLabelToe(m, { letter: $('#lbl-nieuw-letter').value, naam: $('#lbl-nieuw-naam').value, kleur: '1F2328', wijzigbaar: true }); if (f) { toonFouten([f]); return; } na(); renderRelaties(); return; }
+    if (t.closest('[data-lbl-sjabloon]')) {
+      if (!confirm('De labellijst vervangen door het sjabloon Zekerheid (I Indicatief, V Voorlopig, D Definitief)? Labels die daarin niet voorkomen, vervallen bij de relaties.')) return;
+      m.labels = M.LABEL_SJABLOON.map(l => Object.assign({}, l)); m.labelLijstNaam = 'Zekerheid van de informatie';
+      m.relaties.forEach(r => { if (r.label && !M.vindLabel(m, r.label)) r.label = ''; }); m.invoerversie++; na(); renderRelaties(); return;
+    }
+  });
+  inhoud.addEventListener('change', e => {
+    if (ui.tab !== 'relaties') return;
+    const t = e.target;
+    if (t.hasAttribute('data-lbl-lijst')) { m.labelLijstNaam = t.value.trim(); m.invoerversie++; na(); renderRelaties(); return; }
+    if (t.dataset.lbl) {
+      const f = M.wijzigLabel(m, t.dataset.lbl, t.dataset.veld, t.type === 'checkbox' ? t.checked : t.value);
+      if (f) { toonFouten([f]); } na(); renderRelaties();
+    }
+  });
+  function vervangLabelBeheer() { const p = $('#labelpaneel'); if (p) p.outerHTML = labelBeheer(); }
+
+  /* Labels in de legenda: aanwijzen = uitleg; klikken = dat label laten oplichten in de matrix. */
+  function legendaLabels() {
+    if (!m.labels.length || !m.relaties.some(r => r.label)) return '';
+    return '<span class="legenda-sep" aria-hidden="true"></span>' + m.labels.map(l => '<span data-uitleg="L:' + l.letter + '" data-labelfilter="' + l.letter + '" tabindex="0" role="button" aria-pressed="' + (ui.labelFilter === l.letter) + '" class="lbl-legenda' + (ui.labelFilter === l.letter ? ' actief' : '') + '"><span class="chip lblchip" style="background:#' + l.kleur + '">' + l.letter + '</span>' + esc(l.naam) + '</span>').join('');
+  }
+  function pasLabelFilterToe() {
+    document.querySelectorAll('table.dsm td').forEach(td => {
+      const rel = /\bs-[IHBV]\b/.test(td.className);
+      td.classList.toggle('gedimd', !!ui.labelFilter && rel && !td.classList.contains('lb-' + ui.labelFilter));
+    });
+  }
+  document.addEventListener('click', e => {
+    const f = e.target.closest('[data-labelfilter]'); if (!f) return;
+    ui.labelFilter = ui.labelFilter === f.dataset.labelfilter ? null : f.dataset.labelfilter;
+    document.querySelectorAll('[data-labelfilter]').forEach(x => { const a = x.dataset.labelfilter === ui.labelFilter; x.classList.toggle('actief', a); x.setAttribute('aria-pressed', a); });
+    pasLabelFilterToe();
+  });
 
   /* Paneel "Keuzepunt": toont de opties van het keuzepunt bij de geselecteerde ◆-relatie of beslisactiviteit. */
   function renderKeuzePaneel() {
@@ -523,6 +621,11 @@
       '<div class="soorten" role="group" aria-label="Soort relatie">' +
       Object.keys(SOORTEN).map(k => '<button data-soort="' + k + '" aria-pressed="' + (r && r.soort === k) + '">' + chipSoort(k) + SOORTEN[k].kort + '</button>').join('') +
       '<button class="geen" data-soort="" aria-pressed="' + !r + '"><span class="chip leeg">∅</span>Geen relatie</button></div>';
+    if (r && m.labels.length) {
+      h += '<div class="labelkeuze"><span class="klein"><b>' + esc(m.labelLijstNaam || 'Label') + '</b> <span style="color:#5C5C58">(toets 1–' + m.labels.length + ', − = geen)</span></span><div class="soorten" role="group" aria-label="Label">' +
+        m.labels.map((l, n) => '<button data-label-kies="' + l.letter + '" aria-pressed="' + (r.label === l.letter) + '" title="Toets ' + (n + 1) + (l.wijzigbaar ? ' · kan nog wijzigen' : ' · ligt vast') + '"><span class="chip lblchip" style="background:#' + l.kleur + '">' + l.letter + '</span>' + esc(l.naam) + '</button>').join('') +
+        '<button class="geen" data-label-kies="" aria-pressed="' + !r.label + '"><span class="chip leeg">∅</span>Geen label</button></div></div>';
+    }
     if (r) {
       h += '<label class="veld">Welke informatie is nodig?<textarea rows="2" data-kenm="info" placeholder="Bijv. belastingen en toleranties">' + esc(r.info) + '</textarea></label>' +
         '<div style="border-top:1px solid #E6E6E1;padding-top:8px"><button class="uitklap" data-uitklap aria-expanded="' + ui.kenmerkenOpen + '"><span>Aanvullende kenmerken <span style="font-weight:400;color:#5C5C58">(kan later)</span></span><span aria-hidden="true">' + (ui.kenmerkenOpen ? '▴' : '▾') + '</span></button>';
@@ -545,9 +648,9 @@
     if (i === j) { td.textContent = String(i + 1); }
     else {
       const r = M.vindRelatie(m, ui.sel.van, ui.sel.naar);
-      td.className = (r ? 's-' + r.soort + (heeftKenmerk(r) ? ' kenm' : '') : '') + ((j % 5 === 4 && j < v.length - 1) ? ' vijf-k' : '') + ' gekozen';
-      td.textContent = r ? letter(r.soort) : '';
-      td.title = r ? ui.sel.naar + ' heeft informatie nodig van ' + ui.sel.van + ' (' + SOORTEN[r.soort].kort + ')' : '';
+      td.className = (r ? 's-' + r.soort + (heeftKenmerk(r) ? ' kenm' : '') + (r.label ? ' met-label lb-' + r.label : '') : '') + ((j % 5 === 4 && j < v.length - 1) ? ' vijf-k' : '') + ' gekozen';
+      td.innerHTML = r ? celInhoud(r) : '';
+      td.title = r ? ui.sel.naar + ' heeft informatie nodig van ' + ui.sel.van + ' (' + SOORTEN[r.soort].kort + labelTitel(r) + ')' : '';
     }
     const t1 = $('#tel-rel'), t2 = $('#tel-info');
     if (t1) t1.textContent = m.relaties.length;
@@ -593,6 +696,8 @@
     else if (k === 'ArrowRight') { e.preventDefault(); kiesCel(i, j + 1); }
     else if (k === 'Enter') { e.preventDefault(); let nj = j + 1; if (nj === i) nj++; if (nj >= v.length) { nj = 0; i = Math.min(i + 1, v.length - 1); if (nj === i) nj++; } kiesCel(i, nj); }
     else if (/^[ihbv]$/i.test(k)) { e.preventDefault(); zetSoort(k.toUpperCase()); }
+    else if (/^[1-9]$/.test(k) && ui.sel && m.labels[+k - 1]) { e.preventDefault(); kiesLabel(m.labels[+k - 1].letter); }
+    else if (k === '-' && ui.sel) { e.preventDefault(); kiesLabel(''); }
     else if (k === 'Delete' || k === 'Backspace' || k === '0') { e.preventDefault(); zetSoort(''); }
   });
 
@@ -632,7 +737,7 @@
         '<div class="rij tussen"><div class="rij"><span class="klein"><b>Volgorde</b></span>' +
         '<button class="knop" data-weergave="oorspronkelijk" aria-pressed="' + (ui.weergave === 'oorspronkelijk') + '">Oorspronkelijk</button>' +
         '<button class="knop" data-weergave="voorgesteld" aria-pressed="' + (ui.weergave === 'voorgesteld') + '">Voorgesteld</button></div>' +
-        '<div class="rij"><span class="maat">Terugkoppelingen <b>' + mt.terugkoppelingen + '</b></span><span class="maat">met wisseling verantw. <b>' + mt.metWissel + '</b></span><span class="maat">Totale afstand <b>' + mt.totaleAfstand + '</b></span><span class="maat">Grootste <b>' + mt.grootsteAfstand + '</b></span>' + (mt.hardeSchendingen ? '<span class="maat" style="color:#9B2C1C">Harde voorwaarden geschonden <b>' + mt.hardeSchendingen + '</b></span>' : '') + '</div></div>' +
+        '<div class="rij"><span class="maat">Terugkoppelingen <b>' + mt.terugkoppelingen + '</b></span><span class="maat">met wisseling verantw. <b>' + mt.metWissel + '</b></span><span class="maat">Totale afstand <b>' + mt.totaleAfstand + '</b></span><span class="maat">Grootste <b>' + mt.grootsteAfstand + '</b></span>' + labelMaat(volg) + (mt.hardeSchendingen ? '<span class="maat" style="color:#9B2C1C">Harde voorwaarden geschonden <b>' + mt.hardeSchendingen + '</b></span>' : '') + '</div></div>' +
         '<div class="paneel">' + legenda(true) +
         '<div class="matrixkader" id="ak">' + bouwMatrix(volg, { blokKolom: true, blokVan: bi.blokVan, grootBlok: bi.grootBlok, markeerTerug: true }) + '</div>' +
         '<p class="klein">Klik een gekleurde cel voor de relatiegegevens. Alle ' + m.activiteiten.length + ' activiteiten en ' + m.relaties.length + ' relaties blijven behouden; alleen de volgorde verandert.</p></div>' +
@@ -733,7 +838,7 @@
         rij('Harde voorwaarden geschonden', o.hardeSchendingen, v.hardeSchendingen) +
         rij('Iteratieblokken (≥ 2 activiteiten)', groot.length, groot.length) +
         rij('Activiteiten in grootste blok', a.grootsteBlok, a.grootsteBlok) +
-      '</tbody></table></div><p class="klein" style="padding:10px 12px;background:#F4F4F2;border-radius:6px">Dit zijn <b>structurele kengetallen</b>. Ze worden niet omgerekend naar hersteluren of doorlooptijd.</p></div>' +
+      '</tbody></table></div><p class="klein" style="padding:10px 12px;background:#F4F4F2;border-radius:6px">Dit zijn <b>structurele kengetallen</b>. Ze worden niet omgerekend naar hersteluren of doorlooptijd.</p>' + labelVergelijkTabel(a) + '</div>' +
       '<div class="paneel"><div class="rij tussen"><h2>Structureel parallelle mogelijkheden</h2><span class="klein">Alles in één kolom heeft onderling geen directe of indirecte afhankelijkheid</span></div><div class="niveaus">' +
         a.niveaus.map(n => '<div class="niveau' + (n.blokken.length > 1 ? ' parallel' : '') + '"><span class="kopje">Niveau ' + n.niveau + '</span>' +
           n.blokken.map(b => { const l = blokLeden[b]; return '<span class="item">' + (l.length > 1 ? b + ' · ' + l.join(' ') : l[0] + ' ' + esc(naam(l[0])) + altLabel(l[0])) + '</span>'; }).join('') + '</div>').join('') +
@@ -1123,8 +1228,8 @@
     if (k.relaties) {
       const p0 = {}; m.activiteiten.forEach((x, i) => { p0[x.id] = i; });
       h += kop('Relaties', bronBasis + ' · ontvanger heeft iets nodig van leverancier');
-      h += '<table class="lijst"><thead><tr><th>Ontvanger</th><th>Leverancier</th><th>Soort</th><th>Welke informatie</th><th>Zekerheid</th><th>Frequentie</th><th>Bron</th></tr></thead><tbody>' +
-        m.relaties.slice().sort((x, y) => (p0[x.naar] - p0[y.naar]) || (p0[x.van] - p0[y.van])).map(r => '<tr><td><span class="mono"><b>' + r.naar + '</b></span> ' + esc(naam(r.naar)) + '</td><td><span class="mono"><b>' + r.van + '</b></span> ' + esc(naam(r.van)) + '</td><td>' + chipSoort(r.soort, 'vertical-align:middle') + ' ' + SOORTEN[r.soort].kort + '</td><td>' + esc(r.info || '') + '</td><td>' + esc(r.zekerheid || '') + '</td><td>' + esc(r.frequentie || '') + '</td><td>' + esc(r.bron || '') + '</td></tr>').join('') + '</tbody></table>';
+      h += '<table class="lijst"><thead><tr><th>Ontvanger</th><th>Leverancier</th><th>Soort</th><th>Label</th><th>Welke informatie</th><th>Zekerheid</th><th>Frequentie</th><th>Bron</th></tr></thead><tbody>' +
+        m.relaties.slice().sort((x, y) => (p0[x.naar] - p0[y.naar]) || (p0[x.van] - p0[y.van])).map(r => '<tr><td><span class="mono"><b>' + r.naar + '</b></span> ' + esc(naam(r.naar)) + '</td><td><span class="mono"><b>' + r.van + '</b></span> ' + esc(naam(r.van)) + '</td><td>' + chipSoort(r.soort, 'vertical-align:middle') + ' ' + SOORTEN[r.soort].kort + '</td><td>' + (r.label ? (l => '<b style="color:#' + l.kleur + '">' + l.letter + '</b> ' + esc(l.naam))(M.vindLabel(m, r.label)) : '') + '</td><td>' + esc(r.info || '') + '</td><td>' + esc(r.zekerheid || '') + '</td><td>' + esc(r.frequentie || '') + '</td><td>' + esc(r.bron || '') + '</td></tr>').join('') + '</tbody></table>';
     }
     if (k.oorspronkelijk) h += kop('DSM — oorspronkelijke volgorde', bronBasis + ' · in de volgorde van de activiteitenlijst · rij = ontvanger, kolom = leverancier') + (a ? afdrukMatrix(huidigeVolgorde(a.oorspronkelijk), { blokKolom: true, blokVan: bi.blokVan, grootBlok: bi.grootBlok, markeerTerug: true }) : geenA);
     if (k.voorgesteld) h += kop('DSM — voorgestelde volgorde', bronBasis + ' · iteratieblokken (Tarjan) geordend en binnen elk blok geoptimaliseerd · rij = ontvanger, kolom = leverancier') + (a ? afdrukMatrix(huidigeVolgorde(a.volgorde), { blokKolom: true, blokVan: bi.blokVan, grootBlok: bi.grootBlok, markeerTerug: true }) : geenA);
@@ -1138,6 +1243,7 @@
       if (a) {
         const d = (x, y) => { const v = y - x; return v < 0 ? '<b style="color:#0F6E56">' + v + '</b>' : v > 0 ? '<b style="color:#B42318">+' + v + '</b>' : '0'; };
         h += kengetalTabel(['Oorspronkelijk', 'Voorgesteld', 'Verschil'], [['Terugkoppelingen', mo.terugkoppelingen, mv.terugkoppelingen, d(mo.terugkoppelingen, mv.terugkoppelingen)], ['… met wisseling van verantwoordelijke', mo.metWissel, mv.metWissel, d(mo.metWissel, mv.metWissel)], ['Totale terugkoppelafstand', mo.totaleAfstand, mv.totaleAfstand, d(mo.totaleAfstand, mv.totaleAfstand)], ['Grootste terugkoppelafstand', mo.grootsteAfstand, mv.grootsteAfstand, d(mo.grootsteAfstand, mv.grootsteAfstand)]]);
+        h += labelVergelijkTabel(a);
         const alt = K.lidmaatschap(m), bl = {}; a.blokken.forEach(b => { bl[b.id] = b.leden; });
         h += '<h3>Parallelle mogelijkheden</h3><p class="klein">Activiteiten of blokken op hetzelfde niveau hangen niet van elkaar af. ◆ = alternatief van een keuzepunt: niet tegelijk.</p><table class="lijst"><thead><tr><th class="num">Niveau</th><th>Activiteiten of blokken</th></tr></thead><tbody>' +
           a.niveaus.map(nv => '<tr><td class="num">' + nv.niveau + '</td><td>' + nv.blokken.map(b => { const l = bl[b]; return l.length > 1 ? '<b>' + b + '</b> (' + l.join(' ') + ')' : '<span class="mono"><b>' + l[0] + '</b></span> ' + esc(naam(l[0])) + (alt[l[0]] ? ' <span class="alt-label">◆ ' + alt[l[0]].map(x => x.kp + ' optie ' + x.nr).join(', ') + '</span>' : ''); }).join(' · ') + '</td></tr>').join('') + '</tbody></table>';
@@ -1175,6 +1281,7 @@
     if (k.legenda) {
       h += kop('Legenda en leeswijzer');
       h += '<div class="legenda">' + Object.keys(SOORTEN).map(x => '<span>' + chipSoort(x) + SOORTEN[x].kort + '</span>').join('') + '<span><span class="chip fbm"></span>Terugkoppeling (boven de diagonaal)</span><span><span class="chip blokm"></span>Iteratieblok</span><span><span class="chip tearm">✂</span>Tear</span></div>' +
+        (m.labels.length ? '<div class="legenda"><span class="klein"><b>' + esc(m.labelLijstNaam || 'Labels') + ':</b></span>' + m.labels.map(l => '<span><span class="chip lblchip" style="background:#' + l.kleur + '">' + l.letter + '</span>' + esc(l.naam) + (l.wijzigbaar ? ' (kan wijzigen)' : ' (ligt vast)') + '</span>').join('') + '</div>' : '') +
         '<ul class="klein"><li>Rij = ontvanger (heeft iets nodig), kolom = leverancier (levert). Het kolomnummer is het volgnummer in de rij.</li><li>Onder de diagonaal: de informatie is er op tijd. Boven de diagonaal (rode rand): terugkoppeling, kans op rework.</li><li>Iteratieblok: activiteiten die via een kring van elkaar afhangen; een eerste aanknopingspunt voor nader onderzoek.</li><li>Kengetallen zijn structureel: ze tellen relaties en plaatsen, geen uren of doorlooptijd.</li><li>Uitgebreide uitleg: de helppagina van de DSM.</li></ul>';
     }
     const keuze = '<div class="afdrukkeuze"><span class="klein"><b>Afdrukken:</b></span>' +

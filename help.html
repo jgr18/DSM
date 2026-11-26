@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Help — DSM</title>
-<link rel="stylesheet" href="css/style.css?v=0.8">
+<link rel="stylesheet" href="css/style.css?v=0.9">
 <style>
   .help { max-width: 1240px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; align-items: start; }
   .kop { position: sticky; top: 0; z-index: 50; }
@@ -43,7 +43,7 @@
 </style>
 </head>
 <body>
-<header class="kop"><div class="kop-links"><span class="merk">DSM</span> <span class="versie">v0.8</span><span class="meta">Help en verantwoording</span></div>
+<header class="kop"><div class="kop-links"><span class="merk">DSM</span> <span class="versie">v0.9</span><span class="meta">Help en verantwoording</span></div>
 <div class="kop-rechts"><button class="knop-donker" onclick="window.print()">Afdrukken</button><a href="index.html" style="color:#F4F4F2">← Naar de DSM</a></div></header>
 
 <div class="help">
@@ -53,7 +53,7 @@
   <li><a href="#start">Over deze DSM</a></li>
   <li><a href="#dsm">Wat is een DSM?</a><ol><li><a href="#patronen">Vier basispatronen</a></li><li><a href="#matrix-lezen">De matrix lezen</a></li><li><a href="#diagonaal">De diagonaal</a></li><li><a href="#terugkoppeling">Terugkoppeling</a></li></ol></li>
   <li><a href="#werkwijze">Werkwijze</a><ol><li><a href="#activiteiten">Activiteiten</a></li><li><a href="#relaties">Relaties invoeren</a></li><li><a href="#toetsenbord">Toetsenbord</a></li><li><a href="#kenmerken">Aanvullende kenmerken</a></li></ol></li>
-  <li><a href="#soorten">Relatiesoorten</a><ol><li><a href="#soort-I">Informatie (blauw)</a></li><li><a href="#soort-H">H Harde voorwaarde</a></li><li><a href="#soort-B">B Bescherming</a></li><li><a href="#soort-V">◆ Voorwaardelijk</a></li><li><a href="#keuzepunt">Keuzepunt, opties en samenkomst</a></li><li><a href="#soorten-vergelijking">Verschillen</a></li></ol></li>
+  <li><a href="#soorten">Relatiesoorten</a><ol><li><a href="#soort-I">Informatie (blauw)</a></li><li><a href="#soort-H">H Harde voorwaarde</a></li><li><a href="#soort-B">B Bescherming</a></li><li><a href="#soort-V">◆ Voorwaardelijk</a></li><li><a href="#keuzepunt">Keuzepunt, opties en samenkomst</a></li><li><a href="#soorten-vergelijking">Verschillen</a></li><li><a href="#labels">Labels (zekerheid)</a></li></ol></li>
   <li><a href="#analyse">De analyse</a><ol><li><a href="#analyse-uitvoeren">Analyse uitvoeren</a></li><li><a href="#iteratieblok">Iteratieblokken</a></li><li><a href="#doelvolgorde">Doelvolgorde</a></li><li><a href="#bewezen">Bewezen of beste gevonden</a></li><li><a href="#weergave">Oorspronkelijk en voorgesteld</a></li><li><a href="#instellingen">Instellingen</a></li></ol></li>
   <li><a href="#maten">Kengetallen en vergelijking</a><ol><li><a href="#vergelijking">Vergelijking</a></li><li><a href="#parallel">Parallelle mogelijkheden</a></li><li><a href="#impact">Wijzigingsimpact</a></li></ol></li>
   <li><a href="#tears">Scenario's &amp; tears</a><ol><li><a href="#scenarios">Scenario's</a></li><li><a href="#tear">Wat is een tear?</a></li><li><a href="#tear-regels">Regels per soort</a></li><li><a href="#tear-velden">Een tear vastleggen</a></li><li><a href="#keuze-scenario">Een optie kiezen</a></li><li><a href="#vergelijken-basis">Vergelijken met de basis</a></li></ol></li>
@@ -112,7 +112,7 @@
 <h3 id="relaties">Relaties invoeren</h3>
 <p>Klik in de rij van de ontvanger op de kolom van de leverancier en kies rechts een soort. Rechts zie je ook de uitleg van de soort die in het vakje staat. Vul bij <b>Welke informatie is nodig?</b> kort in waar het om gaat; dat maakt de analyse later goed te controleren.</p>
 <h3 id="toetsenbord">Toetsenbord</h3>
-<p>Klik eerst in de matrix. Daarna: pijltjes = cel verplaatsen · <kbd>I</kbd> (informatie, blauw) <kbd>H</kbd> <kbd>B</kbd> <kbd>V</kbd> (◆ voorwaardelijk) = soort kiezen · <kbd>Delete</kbd> of <kbd>0</kbd> = relatie wissen · <kbd>Enter</kbd> = volgende cel in de rij.</p>
+<p>Klik eerst in de matrix. Daarna: pijltjes = cel verplaatsen · <kbd>I</kbd> (informatie, blauw) <kbd>H</kbd> <kbd>B</kbd> <kbd>V</kbd> (◆ voorwaardelijk) = soort kiezen · <kbd>1</kbd>–<kbd>9</kbd> = <a href="#labels">label</a> kiezen, <kbd>−</kbd> = label weg · <kbd>Delete</kbd> of <kbd>0</kbd> = relatie wissen · <kbd>Enter</kbd> = volgende cel in de rij.</p>
 <p>Op <b>Activiteiten</b>: zet de focus op de ID van een activiteit (klik erop of gebruik <kbd>Tab</kbd>) en verplaats hem met <kbd>Alt</kbd> + <kbd>↑</kbd> of <kbd>↓</kbd>. Tijdens het slepen met de muis breekt <kbd>Esc</kbd> het slepen af.</p>
 <h3 id="kenmerken">Aanvullende kenmerken</h3>
 <p>Per relatie kun je zekerheid, frequentie en bron vastleggen. Een witte stip in het vakje betekent dat er kenmerken zijn ingevuld. De kenmerken tellen niet mee in de berekening; ze zijn er voor de controleerbaarheid en de rapportage.</p>
@@ -143,6 +143,25 @@
 <tr><td><span class="chip B">B</span> Bescherming</td><td>Ja, binnen de grenzen van de leverancier</td><td>Gewone afhankelijkheid</td><td>Alleen na afstemming</td></tr>
 <tr><td><span class="chip V">◆</span> Voorwaardelijk</td><td>Nee: eerst valt het besluit, daarna wordt alleen de gekozen optie uitgevoerd</td><td>Gewone afhankelijkheid; per optie door te rekenen in een scenario</td><td>Mag, zoals bij informatie</td></tr>
 </table>
+
+<h3 id="labels">Labels: bijvoorbeeld de zekerheid van de informatie</h3>
+<p>Naast de soort kan een relatie <b>één label</b> krijgen: een letter die iets over de relatie zegt. Elk model heeft een eigen labellijst, omdat een letter in de ene context iets anders betekent dan in de andere. Een nieuw model begint met de lijst <b>Zekerheid van de informatie</b>:</p>
+<table><tr><th>Label</th><th>Betekenis</th><th>Kan nog wijzigen?</th></tr>
+<tr><td><span class="chip" style="background:#9A3412;color:#fff;width:16px;height:16px;font-size:11px">I</span></td><td>Indicatief: een eerste inschatting</td><td>Ja</td></tr>
+<tr><td><span class="chip" style="background:#7A5200;color:#fff;width:16px;height:16px;font-size:11px">V</span></td><td>Voorlopig: uitgewerkt, maar nog niet vastgesteld</td><td>Ja</td></tr>
+<tr><td><span class="chip" style="background:#0F6E56;color:#fff;width:16px;height:16px;font-size:11px">D</span></td><td>Definitief: ligt vast en wordt niet meer aangepast</td><td>Nee</td></tr></table>
+<p><b>Een soort is iets anders dan een label.</b> Een soort (H, B, ◆) verandert wat de analyse doet. Een label beschrijft de relatie en verandert de optimalisatie niet. Daarom staan ze los van elkaar, en krijgen ze ook een eigen plek in het vakje:</p>
+<ul><li>De <b>soort</b> bepaalt de vulkleur en het teken in het midden (blauw zonder teken, H, B, ◆).</li>
+<li>Het <b>label</b> staat <b>altijd klein rechtsonder in het vakje</b>, als een gekleurd blokje met de letter, welke soort de relatie ook heeft.</li>
+<li>In het Excel-werkbestand staat het label achter een punt: <b>·D</b> bij een blauw vakje, <b>H·D</b> bij een harde voorwaarde.</li></ul>
+<p><b>Kiezen:</b> selecteer op Relaties een vakje met een relatie en kies rechts een label, of druk op <kbd>1</kbd>–<kbd>9</kbd> (het 1e tot 9e label in de lijst); <kbd>−</kbd> haalt het label weg. De letters I, H, B en V blijven de toetsen voor de soorten, ook als een label dezelfde letter heeft.</p>
+<p><b>Beheren:</b> in het paneel <b>Labels</b> rechts op Relaties pas je per label de letter, de betekenis, de kleur en "kan wijzigen" aan, verander je de volgorde, voeg je labels toe (maximaal 9) of verwijder je ze. Met "Sjabloon Zekerheid herstellen" zet je de standaardlijst terug.</p>
+<p><b>Wat de DSM ermee doet:</b></p>
+<ul><li>Op DSM analyse staat het kengetal <b>Op wijzigbare informatie</b>: het aantal terugkoppelingen waarvan de informatie volgens het label nog kan wijzigen. Daar zit de kans op rework. Een terugkoppeling op definitieve informatie is minder riskant.</li>
+<li>Op Vergelijking staat per label hoeveel relaties en terugkoppelingen er zijn, in de oorspronkelijke en de voorgestelde volgorde.</li>
+<li>Klik in de legenda op een label om alle relaties met dat label te laten oplichten; nog een keer klikken zet dat uit.</li>
+<li>Labels staan in het Excel-werkbestand (tabblad Labels en kolom Label bij Relaties) en in de afdruk.</li></ul>
+<p>Het oudere veld <b>Zekerheid</b> onder Aanvullende kenmerken (hoog, middel, laag) blijft bestaan als extra toelichting.</p>
 
 <h2 id="analyse">De analyse</h2>
 <h3 id="analyse-uitvoeren">Analyse uitvoeren</h3>
@@ -219,7 +238,7 @@
 
 <h2 id="controleerbaarheid">Controleerbaarheid</h2>
 <h3 id="versies">Versies</h3>
-<p>Elke wijziging verhoogt de <b>invoerversie</b>, die in de kop staat. Een analyse onthoudt bij welke invoerversie en instellingen hij is berekend. Het label <b>v0.8</b> naast de naam is de versie van de DSM zelf.</p>
+<p>Elke wijziging verhoogt de <b>invoerversie</b>, die in de kop staat. Een analyse onthoudt bij welke invoerversie en instellingen hij is berekend. Het label <b>v0.9</b> naast de naam is de versie van de DSM zelf.</p>
 <h3 id="verouderd">Verouderd</h3>
 <p>Wijzig je activiteiten, relaties of instellingen na een analyse, dan staat de analyse op <b>verouderd</b>. Je ziet de oude uitkomst nog wel, met een balk en de knop <b>Opnieuw berekenen</b>. Hetzelfde geldt voor scenario's, ook als de tears zijn gewijzigd. Is een getearde relatie inmiddels verdwenen of een harde voorwaarde geworden, dan meldt de DSM dat met een herstelactie en telt die tear niet mee.</p>
 <h3 id="controlepagina">Controlepagina</h3>
@@ -227,7 +246,7 @@
 <h3 id="opslaan">Opslaan en openen</h3>
 <p>Het model wordt automatisch in de browser bewaard, maar alleen in die ene browser op die ene computer. Met <b>Opslaan</b> download je een <b>Excel-werkbestand</b> (.xlsx). De tabbladen hebben een kleur per soort:</p>
 <ul><li><b>Grijs:</b> Toelichting en Instellingen.</li>
-<li><b>Groen, de invoer:</b> Activiteiten, Relaties, Keuzepunten, Scenario's, Tears en Interventies. Deze tabbladen worden bij <b>Openen</b> weer ingelezen. Je kunt ze ook in Excel aanvullen: een nieuwe activiteit zonder ID krijgt bij openen automatisch een nieuwe ID.</li>
+<li><b>Groen, de invoer:</b> Activiteiten, Relaties (met de kolom Label), Labels, Keuzepunten, Scenario's, Tears en Interventies. Deze tabbladen worden bij <b>Openen</b> weer ingelezen. Je kunt ze ook in Excel aanvullen: een nieuwe activiteit zonder ID krijgt bij openen automatisch een nieuwe ID.</li>
 <li><b>Blauw, de uitvoer:</b> DSM oorspronkelijk, DSM voorgesteld, Blokken, Vergelijking, Parallel en Scenariovergelijking, met dezelfde kleuren als in de DSM. De uitvoer wordt bij openen niet gelezen; voer na het openen de analyse opnieuw uit.</li></ul>
 <p><b>Openen</b> leest zowel een .xlsx-werkbestand als een .json-bestand uit een eerdere versie. Op het tabblad Export &amp; afdrukken kun je ook een <b>reservekopie (.json)</b> maken. Met <b>Nieuw</b> begin je leeg, met <b>Voorbeeld</b> laad je het voorbeeldmodel.</p>
 <h3 id="rapport">Export &amp; afdrukken</h3>
@@ -244,6 +263,7 @@
 <tr><td>Relatiesoorten: informatie (blauw, zonder letter), H en B</td><td><span class="bron eigen">eigen keuze</span></td><td>De literatuur kent verschillende manieren om relaties te typeren of te wegen. Deze beantwoorden de vragen die bij het ordenen en tearen tellen: kan de ontvanger beginnen zonder de informatie, en wie beslist daarover? Een vroegere vierde soort, "aanname toegestaan", is samengevoegd met informatie: voor de analyse maakte het onderscheid niet uit, en boven de diagonaal geldt voor beide hetzelfde: kans op rework. Oude bestanden met A worden bij het openen automatisch omgezet.</td></tr>
 <tr><td>Voorwaardelijke relaties (◆), keuzepunten en samenkomst</td><td><span class="bron boek">DSM-methode</span></td><td>Het boek noemt voorwaardelijke relaties als vierde basispatroon en stelt voor ze met een eigen symbool, zoals een ruit, te tonen. Hoe de DSM opties, takken en samenkomst afleidt uit de relaties, en het doorrekenen per optie in een scenario, is een <span class="bron eigen">eigen keuze</span>.</td></tr>
 <tr><td>Interventies en soorten maatregel</td><td><span class="bron eigen">eigen keuze</span></td><td>Het logboek is overgenomen uit de assessmentplanner. De maatregelen zijn gangbare verbetermogelijkheden voor procesarchitectuur, zoals volgorde aanpassen, tearen, overlappen, splitsen, samenvoegen en samen uitvoeren; de indeling in tien soorten is een eigen keuze.</td></tr>
+<tr><td>Labels per model (zoals zekerheid I, V, D)</td><td><span class="bron eigen">eigen keuze</span></td><td>Labels staan bewust los van de relatiesoorten: een soort verandert de analyse, een label beschrijft alleen. Omdat letters per context iets anders betekenen, heeft elk model een eigen lijst. Alleen "kan nog wijzigen" telt mee, en dan alleen in de kengetallen, niet in de optimalisatie.</td></tr>
 <tr><td>"Bewezen optimaal" tegenover "beste gevonden"</td><td><span class="bron eigen">eigen keuze</span></td><td>Om eerlijk te laten zien wanneer een uitkomst zeker de beste is en wanneer niet.</td></tr>
 <tr><td>Vaste, nooit hergebruikte ID's; invoerversie; verouderd-status; controlepagina</td><td><span class="bron eigen">eigen keuze</span></td><td>Voor controleerbaarheid: elke uitkomst is terug te voeren op de invoer waarmee hij is berekend.</td></tr>
 <tr><td>Geen uren, doorlooptijd, capaciteit of simulatie</td><td><span class="bron eigen">eigen keuze</span></td><td>Bewust buiten de scope gehouden. De kengetallen zijn structureel; ze zeggen waar risico op herhaling zit, niet hoe lang iets duurt.</td></tr></table>
@@ -257,6 +277,7 @@
 <tr><td><b>Interventie</b></td><td>Een vastgelegde maatregel om iteratie en rework te beperken, met datum, betreft, status en overleg.</td></tr>
 <tr><td><b>Iteratieblok</b></td><td>Activiteiten die via een kring van relaties van elkaar afhangen.</td></tr>
 <tr><td><b>Keuzepunt</b></td><td>Een activiteit waarin wordt besloten welke van twee of meer opties wordt uitgevoerd; vastgelegd met ◆-relaties.</td></tr>
+<tr><td><b>Label</b></td><td>Een letter uit de labellijst van het model die iets over een relatie zegt, bijvoorbeeld de zekerheid van de informatie. Verandert de optimalisatie niet.</td></tr>
 <tr><td><b>Leverancier</b></td><td>De activiteit die informatie levert (de kolom).</td></tr>
 <tr><td><b>Optie</b></td><td>Een van de mogelijke vervolgen van een keuzepunt, met de activiteiten die alleen via die optie bereikbaar zijn.</td></tr>
 <tr><td><b>Ontvanger</b></td><td>De activiteit die informatie nodig heeft (de rij).</td></tr>
@@ -270,7 +291,7 @@
 <tr><td><b>Verouderd</b></td><td>Een analyse of scenario dat is berekend vóór de laatste wijziging.</td></tr>
 
 </table>
-<p class="klein">DSM v0.8 · <a href="index.html">Naar de DSM</a> · <a href="controle.html">Controlepagina</a></p>
+<p class="klein">DSM v0.9 · <a href="index.html">Naar de DSM</a> · <a href="controle.html">Controlepagina</a></p>
 </main>
 </div>
 </body>

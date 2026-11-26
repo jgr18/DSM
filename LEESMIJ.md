@@ -1,6 +1,6 @@
 # DSM
 
-**Versie 0.8** — het versienummer staat in de kop. Na een update laadt de browser dankzij `?v=0.8` achter de scripts en de opmaak de nieuwe bestanden.
+**Versie 0.9** — het versienummer staat in de kop. Na een update laadt de browser dankzij `?v=0.9` achter de scripts en de opmaak de nieuwe bestanden.
 
 Webtool voor de analyse van projecten en processen met een Design Structure Matrix (DSM). De tool draait volledig in de browser: er is geen server, database of account nodig.
 
@@ -42,6 +42,23 @@ Webtool voor de analyse van projecten en processen met een Design Structure Matr
 - `controle.html` rekent vaste controlevoorbeelden door: ketens, cycli, losse blokken, harde voorwaarden en tegenspraken, gewijzigde regelvolgorde, actualiteit, ID's en een model van 100 activiteiten.
 
 **Nog niet beschikbaar:** het opgemaakte rapport (PDF en Excel met handleiding). Ook afdelingen, beschikbaarheidsdatums, doorlooptijd, capaciteit en simulatie zitten er nog niet in.
+
+## Wijzigingen in versie 0.9: labels
+
+- **Eén label per relatie**, uit een labellijst per model. Een nieuw model begint met **Zekerheid van de informatie**:
+  - I Indicatief: kan nog wijzigen;
+  - V Voorlopig: kan nog wijzigen;
+  - D Definitief: ligt vast.
+- **Weergave:** het label staat altijd klein rechtsonder in het vakje, als een gekleurd blokje met de letter, bij elke soort hetzelfde. In Excel staat het achter een punt (·D, H·D). Soorten en labels staan los van elkaar: een label verandert de optimalisatie niet.
+- **Kiezen:** met de knoppen rechts, of met de toetsen 1–9; − haalt het label weg.
+- **Beheren:** in het paneel Labels op Relaties stel je per label de letter, de betekenis, de kleur en "kan wijzigen" in, en de volgorde. Je kunt labels toevoegen of verwijderen, en het sjabloon herstellen.
+- **Kengetallen:**
+  - "Op wijzigbare informatie" op DSM analyse: terugkoppelingen op informatie die nog kan wijzigen, dus kans op rework;
+  - op Vergelijking een tabel met terugkoppelingen per label.
+- **Oplichten:** klik een label in de legenda om de relaties met dat label te laten oplichten.
+- **Excel:** een (groen) tabblad Labels en de kolom Label bij Relaties, die weer worden ingelezen. Labels staan ook in de matrix, de vergelijking en de legenda van de afdruk.
+- **Voorbeeldmodel:** bevat nu een aantal labels.
+- **Controles:** 2 nieuwe controles voor labels, en de Excel-controle neemt de labels mee. 23 in totaal.
 
 ## Wijzigingen in versie 0.8: interventies
 

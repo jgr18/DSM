@@ -25,6 +25,8 @@
       zelfiteraties: [],
       scenarios: [],
       keuzepunten: {},
+      labelLijstNaam: 'Zekerheid van de informatie',
+      labels: LABEL_SJABLOON.map(l => Object.assign({}, l)),   // per model: { letter, naam, kleur, wijzigbaar }; elke relatie hooguit één label (r.label)
       interventies: [],   // { id, datum, maatregel, betreft: [{ soort: act|rel|blok|kp|scen, naam }], wat, reden, overlegdMet, status }
       volgendeScenario: 1,
       instellingen: { wisselingVoorkeur: true, maxExact: 8, tijdlimietMs: 3000 },
@@ -192,7 +194,11 @@
     m.zelfiteraties = [];
     if (!m.keuzepunten || typeof m.keuzepunten !== 'object' || Array.isArray(m.keuzepunten)) m.keuzepunten = {};
     m.interventies = Array.isArray(m.interventies) ? m.interventies.map(schoonInterventie) : [];
-    m.relaties = (m.relaties || []).map(r => Object.assign({ info: '', zekerheid: '', frequentie: '', bron: '' }, r, r.soort === 'A' ? { soort: 'I' } : {}));
+    // Vanaf v0.9: labels per model (standaard de lijst Zekerheid: I, V, D).
+    m.labels = Array.isArray(m.labels) ? schoonLabels(m.labels) : LABEL_SJABLOON.map(l => Object.assign({}, l));
+    if (typeof m.labelLijstNaam !== 'string') m.labelLijstNaam = 'Zekerheid van de informatie';
+    m.relaties = (m.relaties || []).map(r => Object.assign({ info: '', zekerheid: '', frequentie: '', bron: '', label: '' }, r, r.soort === 'A' ? { soort: 'I' } : {}));
+    m.relaties.forEach(r => { r.label = r.label && m.labels.some(l => l.letter === r.label) ? r.label : ''; });
     const max = m.activiteiten.reduce((x, a) => Math.max(x, idNummer(a.id) || 0), 0);
     const maxV = (m.vervallenIds || []).reduce((x, id) => Math.max(x, idNummer(id) || 0), 0);
     m.volgendeNummer = Math.max(m.volgendeNummer || 1, max + 1, maxV + 1);
@@ -212,6 +218,73 @@
   }
 
   DSM.SOORTEN = SOORTEN;
+  /* ---------- labels: per model een eigen lijst; elke relatie hooguit één label ---------- */
+  const LABEL_SJABLOON = [
+    { letter: 'I', naam: 'Indicatief', kleur: '9A3412', wijzigbaar: true },
+    { letter: 'V', naam: 'Voorlopig', kleur: '7A5200', wijzigbaar: true },
+    { letter: 'D', naam: 'Definitief', kleur: '0F6E56', wijzigbaar: false }
+  ];
+  const MAX_LABELS = 9;
+  function schoonLabels(lijst) {
+    const gezien = new Set(), uit = [];
+    (Array.isArray(lijst) ? lijst : []).forEach(l => {
+      const letter = String((l && l.letter) || '').trim().toUpperCase().slice(0, 1);
+      if (!/^[A-Z0-9]$/.test(letter) || gezien.has(letter) || uit.length >= MAX_LABELS) return;
+      gezien.add(letter);
+      uit.push({ letter, naam: String(l.naam || letter).trim() || letter, kleur: /^[0-9A-F]{6}$/i.test(l.kleur || '') ? l.kleur.toUpperCase() : '1F2328', wijzigbaar: l.wijzigbaar !== false });
+    });
+    return uit;
+  }
+  const vindLabel = (m, letter) => (m.labels || []).find(l => l.letter === letter) || null;
+  function zetLabel(m, van, naar, letter) {
+    const r = vindRelatie(m, van, naar); if (!r) return false;
+    const nieuw = letter && vindLabel(m, letter) ? letter : '';
+    if ((r.label || '') === nieuw) return false;
+    r.label = nieuw; m.invoerversie++; return true;
+  }
+  function voegLabelToe(m, l) {
+    const n = schoonLabels((m.labels || []).concat([l]));
+    if (n.length === (m.labels || []).length) return { bron: 'Labels', melding: 'Label niet toegevoegd: de letter is leeg, bestaat al of er zijn al ' + MAX_LABELS + ' labels.', herstel: 'Kies een andere letter (A–Z of 0–9).' };
+    m.labels = n; m.invoerversie++; return null;
+  }
+  function wijzigLabel(m, letter, veld, waarde) {
+    const l = vindLabel(m, letter); if (!l) return null;
+    if (veld === 'letter') {
+      const nl = String(waarde || '').trim().toUpperCase().slice(0, 1);
+      if (!/^[A-Z0-9]$/.test(nl)) return { bron: 'Labels', melding: 'Een label is één letter of cijfer.', herstel: 'Kies A–Z of 0–9.' };
+      if (nl !== letter && vindLabel(m, nl)) return { bron: 'Labels', melding: 'Letter ' + nl + ' is al in gebruik.', herstel: 'Kies een andere letter.' };
+      m.relaties.forEach(r => { if (r.label === letter) r.label = nl; });
+      l.letter = nl;
+    } else if (veld === 'naam') l.naam = String(waarde || '').trim() || l.letter;
+    else if (veld === 'kleur') { if (/^#?[0-9A-F]{6}$/i.test(waarde)) l.kleur = waarde.replace('#', '').toUpperCase(); }
+    else if (veld === 'wijzigbaar') l.wijzigbaar = !!waarde;
+    m.invoerversie++; return null;
+  }
+  function verwijderLabel(m, letter) {
+    m.labels = (m.labels || []).filter(l => l.letter !== letter);
+    m.relaties.forEach(r => { if (r.label === letter) r.label = ''; });
+    m.invoerversie++;
+  }
+  function verplaatsLabel(m, letter, richting) {
+    const i = (m.labels || []).findIndex(l => l.letter === letter), j = i + richting;
+    if (i < 0 || j < 0 || j >= m.labels.length) return;
+    const [l] = m.labels.splice(i, 1); m.labels.splice(j, 0, l); m.invoerversie++;
+  }
+  /* Terugkoppelingen per label in een volgorde, en hoeveel daarvan op informatie die nog kan wijzigen. */
+  function labelTelling(m, volgorde) {
+    const pos = {}; volgorde.forEach((id, i) => { pos[id] = i; });
+    const per = {}; (m.labels || []).forEach(l => { per[l.letter] = { relaties: 0, terug: 0 }; });
+    const geen = { relaties: 0, terug: 0 };
+    let wijzigbaarTerug = 0, vastTerug = 0;
+    m.relaties.forEach(r => {
+      if (pos[r.van] === undefined || pos[r.naar] === undefined) return;
+      const terug = pos[r.van] > pos[r.naar], l = r.label && per[r.label] ? r.label : null;
+      const doel = l ? per[l] : geen; doel.relaties++; if (terug) doel.terug++;
+      if (terug && l) { if (vindLabel(m, l).wijzigbaar) wijzigbaarTerug++; else vastTerug++; }
+    });
+    return { per, geen, wijzigbaarTerug, vastTerug };
+  }
+
   /* ---------- interventies: logboek van maatregelen om iteratie en rework te beperken ---------- */
   const STATUSSEN = ['Akkoord', 'In afwachting', 'Niet akkoord', 'Vervallen'];
   const MAATREGELEN = ['Volgorde aanpassen', 'Tear met aanname', 'Overlappen', 'Informatie eerder uitwisselen', 'Activiteit splitsen', 'Activiteiten samenvoegen',
@@ -256,6 +329,7 @@
   }
 
   DSM.model = {
+    LABEL_SJABLOON, MAX_LABELS, schoonLabels, vindLabel, zetLabel, voegLabelToe, wijzigLabel, verwijderLabel, verplaatsLabel, labelTelling,
     STATUSSEN, MAATREGELEN, schoonInterventie, voegInterventieToe, wijzigInterventie, verwijderInterventie, betreftTekst, leesBetreft,
     leegModel, maakId, vind, vindRelatie, plakActiviteiten, wijzigActiviteit, relatiesVan,
     verwijderActiviteit, verplaatsActiviteit, verplaatsNaar, zetRelatie, wisRelatie, wijzigKenmerk,
