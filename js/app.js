@@ -269,6 +269,14 @@
     const kaart = relKaart(), o = opties || {};
     const blokVan = o.blokVan || {}, grootBlok = o.grootBlok || {};
     const vijf = k => (k % 5 === 4 && k < volgorde.length - 1);
+    /* Kader om iteratieblokken die in deze volgorde aaneengesloten staan: als rand van de vakjes zelf,
+       zodat het ook bij een paginabreuk in de afdruk op de juiste plek blijft (v0.9.1). */
+    const bereik = {};
+    volgorde.forEach((id, k) => { const b = blokVan[id]; if (b && grootBlok[b]) { const x = bereik[b] || (bereik[b] = { van: k, tot: k, n: 0 }); x.van = Math.min(x.van, k); x.tot = Math.max(x.tot, k); x.n++; } });
+    const kaderKlas = (i, j, b) => {
+      const x = b && bereik[b]; if (!x || x.tot - x.van + 1 !== x.n || i < x.van || i > x.tot || j < x.van || j > x.tot) return '';
+      return ' bk' + (i === x.van ? ' bk-t' : '') + (i === x.tot ? ' bk-b' : '') + (j === x.van ? ' bk-l' : '') + (j === x.tot ? ' bk-r' : '');
+    };
     let h = '<table class="dsm' + (o.blokKolom ? ' met-blok' : '') + '"><thead><tr>' +
       (o.blokKolom ? '<th class="blokkop">Blok</th>' : '') +
       '<th class="hoek">ontvanger ↓ · leverancier →</th>' +
@@ -297,6 +305,7 @@
           } else if (rGroot && blokVan[c] === rb) klas = 'blok';
           else if (o.markeerTerug && j > i) klas = 'boven';
         }
+        if (rGroot && blokVan[c] === rb) klas += kaderKlas(i, j, rb);
         if (vijf(j)) klas += ' vijf-k';
         h += '<td data-i="' + i + '" data-j="' + j + '" class="' + klas.trim() + '"' + (titel ? ' title="' + esc(titel) + '"' : '') + '>' + txt + '</td>';
       });
@@ -346,6 +355,7 @@
   /* Punt 1: kader om elk iteratieblok dat in de getoonde volgorde aaneengesloten staat. */
   function tekenBlokkaders(kader, volg, blokken) {
     kader.querySelectorAll('.blokkader').forEach(x => x.remove());
+    return; // vanaf v0.9.1 tekent bouwMatrix het kader als rand van de vakjes (klassen bk-*)
     const tabel = kader.querySelector('table.dsm'); if (!tabel || !blokken) return;
     blokken.filter(b => b.leden.length > 1).forEach(b => {
       const pos = b.leden.map(id => volg.indexOf(id)).filter(x => x >= 0).sort((x, y) => x - y);

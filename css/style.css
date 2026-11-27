@@ -344,3 +344,16 @@ table.dsm td.gedimd { opacity: .22; }
 .legenda-sep { width: 1px; align-self: stretch; background: #D6D6D1; }
 
 .paneel[hidden] { display: none !important; }
+
+/* Kader om iteratieblokken als rand van de vakjes (v0.9.1): blijft goed staan bij een paginabreuk */
+table.dsm td.bk { position: relative; }
+table.dsm td.bk::before { content: ""; position: absolute; inset: -1px; pointer-events: none; border: 0 solid var(--blok-kader); z-index: 1; }
+table.dsm td.bk-t::before { border-top-width: 3px; }
+table.dsm td.bk-b::before { border-bottom-width: 3px; }
+table.dsm td.bk-l::before { border-left-width: 3px; }
+table.dsm td.bk-r::before { border-right-width: 3px; }
+@media print {
+  table.dsm td.bk::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  table.dsm tr { break-inside: avoid; }
+  table.dsm thead { display: table-header-group; }
+}
