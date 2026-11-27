@@ -1,4 +1,4 @@
-(window.DSMVERSIES = window.DSMVERSIES || {})['model.js'] = '0.9.3';
+(window.DSMVERSIES = window.DSMVERSIES || {})['model.js'] = '0.9.4';
 /* DSM-werkbank — gegevensmodel: activiteiten, relaties, ID's, validatie en opslag. */
 (function (root) {
   'use strict';

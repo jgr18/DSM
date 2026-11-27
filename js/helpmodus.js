@@ -1,4 +1,4 @@
-(window.DSMVERSIES = window.DSMVERSIES || {})['helpmodus.js'] = '0.9.3';
+(window.DSMVERSIES = window.DSMVERSIES || {})['helpmodus.js'] = '0.9.4';
 /* DSM-werkbank — helpmodus. Klik op "?" en daarna op een onderdeel: help.html opent bij de juiste alinea.
    Esc of nog een klik op "?" stopt de helpmodus. Regels gaan van specifiek naar algemeen. */
 (function () {

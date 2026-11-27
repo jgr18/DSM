@@ -1,4 +1,4 @@
-(window.DSMVERSIES = window.DSMVERSIES || {})['app.js'] = '0.9.3';
+(window.DSMVERSIES = window.DSMVERSIES || {})['app.js'] = '0.9.4';
 /* DSM — schermen en bediening. */
 (function () {
   'use strict';
@@ -1270,12 +1270,14 @@
       '<dt>Status</dt><dd><span class="projectpil st-' + esc((p.status || 'Concept').toLowerCase()) + '">' + esc(p.status || 'Concept') + '</span></dd><dt>Eigenaar</dt><dd>' + esc(p.eigenaar || '—') + '</dd>' +
       (p.omschrijving ? '<dt>Omschrijving</dt><dd class="omschrijving">' + esc(p.omschrijving).replace(/\n/g, '<br>') + '</dd>' : '') +
       '<dt>Afgedrukt op</dt><dd>' + tijd + '</dd></dl></div>';
-    const kop = (titel, bron) => '<div' + (n++ ? ' class="pagina-breuk"' : '') + '><h2>' + titel + '</h2><div class="bron">' + (bron || bronBasis) + '</div></div>';
+    /* Elk onderdeel begint op een nieuw blad, ook het eerste na de projectgegevens. Alleen de samenvatting mag direct onder de projectgegevens staan. */
+    n = 1;
+    const kop = (titel, bron, zelfdeBlad) => '<div' + (n++ && !zelfdeBlad ? ' class="pagina-breuk"' : '') + '><h2>' + titel + '</h2><div class="bron">' + (bron || bronBasis) + '</div></div>';
     const geenA = '<p class="klein">Nog geen analyse. Klik rechtsboven op <b>Analyse uitvoeren</b>.</p>';
     const bi = a ? blokInfo(a) : null;
     const mo = a && a.matenOorspronkelijk, mv = a && a.matenVoorgesteld;
     if (k.samenvatting) {
-      h += kop('Samenvatting — ' + esc(m.naam));
+      h += kop('Samenvatting — ' + esc(m.naam), null, true);
       h += '<p>' + m.activiteiten.length + ' activiteiten · ' + m.relaties.length + ' relaties' + (m.scenarios.length ? ' · ' + m.scenarios.length + ' scenario(\'s)' : '') + '.</p>';
       if (a) {
         h += kengetalTabel(['Oorspronkelijk', 'Voorgesteld'], [['Terugkoppelingen', mo.terugkoppelingen, mv.terugkoppelingen], ['… met wisseling van verantwoordelijke', mo.metWissel, mv.metWissel], ['Totale terugkoppelafstand', mo.totaleAfstand, mv.totaleAfstand], ['Harde voorwaarden geschonden', mo.hardeSchendingen, mv.hardeSchendingen], ['Iteratieblokken (≥ 2 activiteiten)', a.aantalIteratieblokken, a.aantalIteratieblokken], ['Activiteiten in grootste blok', a.grootsteBlok, a.grootsteBlok]]) +

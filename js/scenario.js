@@ -1,4 +1,4 @@
-(window.DSMVERSIES = window.DSMVERSIES || {})['scenario.js'] = '0.9.3';
+(window.DSMVERSIES = window.DSMVERSIES || {})['scenario.js'] = '0.9.4';
 /* DSM-werkbank — scenario's en tears.
    Een tear doorbreekt in één scenario bewust een terugkoppeling: de ontvanger begint met een aanname.
    De oorspronkelijke relatie blijft in het basismodel staan; alleen in het scenario telt hij niet mee.

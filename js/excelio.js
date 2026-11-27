@@ -1,4 +1,4 @@
-(window.DSMVERSIES = window.DSMVERSIES || {})['excelio.js'] = '0.9.3';
+(window.DSMVERSIES = window.DSMVERSIES || {})['excelio.js'] = '0.9.4';
 /* DSM — Excel-werkbestand (opslaan en openen), naar het voorbeeld van de assessmentplanner.
    Tabbladen (tabkleur per soort):
      grijs  — Toelichting, Instellingen

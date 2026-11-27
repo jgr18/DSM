@@ -1,4 +1,4 @@
-(window.DSMVERSIES = window.DSMVERSIES || {})['controle.js'] = '0.9.3';
+(window.DSMVERSIES = window.DSMVERSIES || {})['controle.js'] = '0.9.4';
 /* DSM-werkbank — controlevoorbeelden. Draai via controle.html; elke controle meldt geslaagd of niet. */
 (function (root) {
   'use strict';

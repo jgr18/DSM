@@ -1,4 +1,4 @@
-(window.DSMVERSIES = window.DSMVERSIES || {})['analyse.js'] = '0.9.3';
+(window.DSMVERSIES = window.DSMVERSIES || {})['analyse.js'] = '0.9.4';
 /* DSM-werkbank — procesanalyse.
    Betekenis: relatie van → naar = "naar heeft informatie van van nodig"; van moet dus vóór naar staan.
    1. Iteratieblokken: sterk samenhangende componenten (Tarjan).
