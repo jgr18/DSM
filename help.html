@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Help — DSM</title>
-<link rel="stylesheet" href="css/style.css?v=0.9.1">
+<link rel="stylesheet" href="css/style.css?v=0.9.2">
 <style>
   .help { max-width: 1240px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; align-items: start; }
   .kop { position: sticky; top: 0; z-index: 50; }
@@ -43,7 +43,7 @@
 </style>
 </head>
 <body>
-<header class="kop"><div class="kop-links"><span class="merk">DSM</span> <span class="versie">v0.9.1</span><span class="meta">Help en verantwoording</span></div>
+<header class="kop"><div class="kop-links"><span class="merk">DSM</span> <span class="versie">v0.9.2</span><span class="meta">Help en verantwoording</span></div>
 <div class="kop-rechts"><button class="knop-donker" onclick="window.print()">Afdrukken</button><a href="index.html" style="color:#F4F4F2">← Naar de DSM</a></div></header>
 
 <div class="help">
@@ -97,7 +97,7 @@
 <tr><th class="n">2 Berekening</th><td class="i"></td><td class="d">2</td><td></td></tr>
 <tr><th class="n">3 Test</th><td></td><td class="i"></td><td class="d">3</td></tr></table>
 <p>In dit voorbeeld heeft Berekening (rij 2) informatie nodig van Ontwerp (kolom 1), en Test (rij 3) van Berekening (kolom 2). Ontwerp (rij 1) heeft ook iets nodig van Test (kolom 3): dat vakje staat boven de diagonaal.</p>
-<p>De rijen en kolommen zijn genummerd in de volgorde die je op dat moment ziet. Wijs je een vakje aan, dan lichten de kolomkop en de namen van ontvanger en leverancier op. Een streepje links geeft aan wie wie is: donker voor de ontvanger, groenblauw voor de leverancier. Na elke 5 rijen en kolommen staat een iets dikkere hulplijn.</p>
+<p>De rijen en kolommen zijn genummerd in de volgorde die je op dat moment ziet. Wijs je een vakje aan, dan lichten de kolomkop en de namen van ontvanger en leverancier op. Een streepje links geeft aan wie wie is: donker voor de ontvanger, groenblauw voor de leverancier. Na elke 5 rijen en kolommen staat een iets dikkere hulplijn. De vakjes worden zo groot als het venster toelaat (22 tot 40 pixels); pas als de matrix bij de kleinste vakjes niet past, verschijnt een scrollbalk.</p>
 <h3 id="diagonaal">De diagonaal</h3>
 <p>De donkergrijze vakjes van linksboven naar rechtsonder zijn de activiteiten zelf: daar kruist een rij de kolom van dezelfde activiteit. Het nummer is het volgnummer. Een activiteit kan geen informatie van zichzelf ontvangen, dus hier staat geen relatie.</p>
 <h3 id="terugkoppeling">Terugkoppeling</h3>
@@ -238,7 +238,7 @@
 
 <h2 id="controleerbaarheid">Controleerbaarheid</h2>
 <h3 id="versies">Versies</h3>
-<p>Elke wijziging verhoogt de <b>invoerversie</b>, die in de kop staat. Een analyse onthoudt bij welke invoerversie en instellingen hij is berekend. Het label <b>v0.9.1</b> naast de naam is de versie van de DSM zelf.</p>
+<p>Elke wijziging verhoogt de <b>invoerversie</b>, die in de kop staat. Een analyse onthoudt bij welke invoerversie en instellingen hij is berekend. Het label <b>v0.9.2</b> naast de naam is de versie van de DSM zelf.</p>
 <h3 id="verouderd">Verouderd</h3>
 <p>Wijzig je activiteiten, relaties of instellingen na een analyse, dan staat de analyse op <b>verouderd</b>. Je ziet de oude uitkomst nog wel, met een balk en de knop <b>Opnieuw berekenen</b>. Hetzelfde geldt voor scenario's, ook als de tears zijn gewijzigd. Is een getearde relatie inmiddels verdwenen of een harde voorwaarde geworden, dan meldt de DSM dat met een herstelactie en telt die tear niet mee.</p>
 <h3 id="controlepagina">Controlepagina</h3>
@@ -291,7 +291,7 @@
 <tr><td><b>Verouderd</b></td><td>Een analyse of scenario dat is berekend vóór de laatste wijziging.</td></tr>
 
 </table>
-<p class="klein">DSM v0.9.1 · <a href="index.html">Naar de DSM</a> · <a href="controle.html">Controlepagina</a></p>
+<p class="klein">DSM v0.9.2 · <a href="index.html">Naar de DSM</a> · <a href="controle.html">Controlepagina</a></p>
 </main>
 </div>
 </body>

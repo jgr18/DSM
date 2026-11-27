@@ -1,6 +1,6 @@
 # DSM
 
-**Versie 0.9.1** — het versienummer staat in de kop. Na een update laadt de browser dankzij `?v=0.9.1` achter de scripts en de opmaak de nieuwe bestanden.
+**Versie 0.9.2** — het versienummer staat in de kop. Na een update laadt de browser dankzij `?v=0.9.2` achter de scripts en de opmaak de nieuwe bestanden.
 
 Webtool voor de analyse van projecten en processen met een Design Structure Matrix (DSM). De tool draait volledig in de browser: er is geen server, database of account nodig.
 
@@ -42,6 +42,13 @@ Webtool voor de analyse van projecten en processen met een Design Structure Matr
 - `controle.html` rekent vaste controlevoorbeelden door: ketens, cycli, losse blokken, harde voorwaarden en tegenspraken, gewijzigde regelvolgorde, actualiteit, ID's en een model van 100 activiteiten.
 
 **Nog niet beschikbaar:** het opgemaakte rapport (PDF en Excel met handleiding). Ook afdelingen, beschikbaarheidsdatums, doorlooptijd, capaciteit en simulatie zitten er nog niet in.
+
+## Wijzigingen in versie 0.9.2
+
+- **Schermruimte beter benut:** de pagina gebruikt nu de volle breedte van het venster (eerst maximaal 1600 pixels).
+- **Vakjesgrootte:** de vakjes van de matrix worden afgestemd op de beschikbare breedte én hoogte. Ze zijn 22 tot 40 pixels groot en blijven vierkant.
+- **Scrollbalk:** verschijnt pas als de matrix bij de kleinste vakjes (22 pixels) niet meer in het venster past.
+- **Namen:** lange activiteitnamen krijgen meer ruimte voordat ze worden afgekapt.
 
 ## Wijzigingen in versie 0.9.1 (herstel)
 
