@@ -1,3 +1,4 @@
+(window.DSMVERSIES = window.DSMVERSIES || {})['controle.js'] = '0.9.3';
 /* DSM-werkbank — controlevoorbeelden. Draai via controle.html; elke controle meldt geslaagd of niet. */
 (function (root) {
   'use strict';
@@ -234,6 +235,39 @@
         const ok1 = m.labels.length === 3 && M.vindRelatie(m, 'A001', 'A002').label === '' && M.vindRelatie(m, 'A002', 'A001').label === 'D';
         M.verwijderLabel(m, 'D');
         return { ok: ok1 && M.vindRelatie(m, 'A002', 'A001').label === '' && m.labels.length === 2, detail: 'labels na openen: ' + (ok1 ? 'goed' : 'fout') + ' · na verwijderen D: ' + m.labels.map(l => l.letter).join(' ') };
+      }
+    },
+    {
+      naam: 'Projectgegevens: opslaan in Excel en weer openen',
+      uitleg: 'Projectnaam, versie, datum, status, eigenaar en omschrijving gaan mee in het werkbestand en komen bij openen ongewijzigd terug.',
+      async test() {
+        const m = M.normaliseer(JSON.parse(JSON.stringify(DSM.voorbeeld)));
+        m.naam = 'Nieuwbouw hal 3';
+        ['versie:1.2', 'datum:2026-11-27', 'eigenaar:J. Jansen', 'omschrijving:Ontwerpproces van de nieuwe hal.\nInclusief vergunning.', 'status:Voorlopig'].forEach(x => { const i = x.indexOf(':'); M.zetProject(m, x.slice(0, i), x.slice(i + 1)); });
+        const res = await DSM.excelio.leesWerkbestand(DSM.xlsx.maak(DSM.excelio.werkbestandBladen(m)).buffer, 'p.xlsx'), n = res.model, p = n && n.project;
+        const ok = !!p && n.naam === 'Nieuwbouw hal 3' && p.versie === '1.2' && p.datum === '2026-11-27' && p.status === 'Voorlopig' && p.eigenaar === 'J. Jansen' && p.omschrijving.indexOf('vergunning') > 0;
+        return { ok, detail: p ? M.projectRegel(n) : 'niet gelezen' };
+      }
+    },
+    {
+      naam: 'Status Definitief wordt Gewijzigd na een wijziging',
+      uitleg: 'Na het vaststellen (Definitief) maakt elke wijziging aan het model de status Gewijzigd; het aanpassen van de projectgegevens zelf niet.',
+      test() {
+        const m = M.normaliseer(JSON.parse(JSON.stringify(DSM.voorbeeld)));
+        M.zetProject(m, 'status', 'Definitief'); M.zetProject(m, 'eigenaar', 'Piet');
+        const blijft = !M.controleerDefinitief(m) && m.project.status === 'Definitief';
+        M.zetRelatie(m, 'A001', 'A003', 'I'); m.invoerversie++;   // zoals het scherm doet bij elke wijziging
+        const wordt = M.controleerDefinitief(m) && m.project.status === 'Gewijzigd';
+        return { ok: blijft && wordt, detail: 'na eigenaar: ' + (blijft ? 'Definitief' : 'fout') + ' · na relatie: ' + m.project.status };
+      }
+    },
+    {
+      naam: 'Alle bestanden uit dezelfde versie',
+      uitleg: 'Elk script en style.css melden hun versie; die moet gelijk zijn aan de versie van deze pagina. Zo niet, dan gebruikt de browser nog een oude kopie.',
+      test() {
+        const f = M.versiecontrole();
+        const v = (document.querySelector('meta[name="dsm-versie"]') || {}).content;
+        return { ok: !f.length, detail: f.length ? f.map(x => x.bestand + ': ' + x.versie).join(', ') : 'alle bestanden op versie ' + v };
       }
     },
     {

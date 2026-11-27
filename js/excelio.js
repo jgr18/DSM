@@ -1,3 +1,4 @@
+(window.DSMVERSIES = window.DSMVERSIES || {})['excelio.js'] = '0.9.3';
 /* DSM — Excel-werkbestand (opslaan en openen), naar het voorbeeld van de assessmentplanner.
    Tabbladen (tabkleur per soort):
      grijs  — Toelichting, Instellingen
@@ -76,12 +77,17 @@
     const datum = new Date().toLocaleString('nl-NL');
     const a = m.analyse || (m.activiteiten.length ? AN.analyseer(m) : null);
     const actueel = m.analyse && m.analyse.structuurversie === m.structuurversie && m.analyse.instellingenversie === m.instellingenversie;
-    const bron = m.naam + ' · invoerversie ' + m.invoerversie + ' · ' + datum;
+    const bron = M.projectRegel(m) + ' · invoerversie ' + m.invoerversie + ' · opgeslagen op ' + datum;
+    const pj = m.project || {};
     const K = DSM.keuze, kps = K ? K.keuzepunten(m) : [];
     const bladen = [];
 
     /* Toelichting */
     const t = [[{ v: 'Werkbestand DSM', stijl: { vet: true } }], [bron], []];
+    t.push([{ v: 'Project', stijl: { vet: true } }]);
+    [['Projectnaam', m.naam], ['Versie', pj.versie || '—'], ['Datum van de versie', M.datumNl(pj.datum) || '—'], ['Status', pj.status || 'Concept'], ['Eigenaar', pj.eigenaar || '—'], ['Omschrijving', pj.omschrijving || '—'], ['Opgeslagen op', datum]]
+      .forEach(([k, v]) => t.push([{ v: k, stijl: { kleur: '5F5E5A' } }, { v, stijl: { terugloop: true } }]));
+    t.push(['', { v: 'Je wijzigt deze gegevens op het tabblad Instellingen (of in de DSM zelf).', stijl: { kleur: '5F5E5A' } }], []);
     t.push([{ v: 'Kleuren van de tabbladen', stijl: { vet: true } }]);
     t.push([{ v: 'grijs', stijl: { vulling: KLEUR.toelichting, kleur: 'FFFFFF', vet: true, midden: true } }, 'Toelichting en instellingen']);
     t.push([{ v: 'groen', stijl: { vulling: KLEUR.invoer, kleur: 'FFFFFF', vet: true, midden: true } }, 'Invoer: Activiteiten, Relaties, Labels, Keuzepunten, Scenario\'s, Tears, Interventies. Deze tabbladen worden bij "Openen" weer ingelezen.']);
@@ -154,13 +160,20 @@
     const ib = [[{ v: 'Instellingen', stijl: { vet: true } }], [bron], ['Wijzig alleen de waarden in kolom B.'], []];
     ib.push(['Instelling', 'Waarde', 'Toelichting'].map(v => ({ v, stijl: KOP })));
     const iRij = (k, v, u) => ib.push([{ v: k, stijl: { rand: true, vet: true } }, { v, stijl: R }, { v: u || '', stijl: { rand: true, kleur: '5F5E5A' } }]);
-    iRij('Modelnaam', m.naam); iRij('Invoerversie', m.invoerversie, 'Telt op bij elke wijziging'); iRij('Structuurversie', m.structuurversie);
+    iRij('Projectnaam', m.naam);
+    iRij('Projectversie', pj.versie || '', 'Versienummer van dit project, bijv. 1.0');
+    iRij('Datum van de versie', M.datumNl(pj.datum), 'dd-mm-jjjj');
+    iRij('Status', pj.status || 'Concept', M.PROJECTSTATUS.join(' / '));
+    iRij('Eigenaar', pj.eigenaar || '', 'Naam van de eigenaar van het bestand');
+    iRij('Omschrijving', pj.omschrijving || '', 'Waar gaat dit project over?');
+    iRij('Definitief vastgesteld bij invoerversie', pj.definitiefOp || 0, 'Hoger invoernummer bij status Definitief → status wordt Gewijzigd');
+    iRij('Invoerversie', m.invoerversie, 'Telt op bij elke wijziging'); iRij('Structuurversie', m.structuurversie);
     iRij('Volgend activiteitnummer', m.volgendeNummer, 'ID\'s worden nooit opnieuw uitgegeven'); iRij('Vervallen ID\'s', (m.vervallenIds || []).join(' '));
     iRij('Volgend scenarionummer', m.volgendeScenario);
     iRij('Minder terugkoppelingen met wisseling van verantwoordelijke', jaNee(m.instellingen.wisselingVoorkeur), 'ja/nee — doel 3 van de doelvolgorde');
     iRij('Volledig doorzoeken tot en met (activiteiten per blok)', m.instellingen.maxExact, '1 tot en met 9');
     iRij('Tijdlimiet per blok (ms)', m.instellingen.tijdlimietMs);
-    bladen.push({ naam: BLADNAMEN.inst, rijen: ib, kolommen: [52, 24, 40], tabKleur: KLEUR.toelichting });
+    bladen.push({ naam: BLADNAMEN.inst, rijen: ib, kolommen: [52, 40, 52], tabKleur: KLEUR.toelichting, keuzelijsten: [{ bereik: 'B9', lijst: M.PROJECTSTATUS }] });
 
     if (!a) return bladen;
 
@@ -232,6 +245,17 @@
     return rijen.slice(k + 1).filter(r => r && r.some(c => tekst(c) !== ''));
   }
 
+  /* Datum uit Excel: tekst dd-mm-jjjj, jjjj-mm-dd of een Excel-datumgetal. */
+  function leesDatum(v) {
+    if (v == null || v === '') return '';
+    if (typeof v === 'number' || /^\d+(\.\d+)?$/.test(String(v).trim())) { const d = new Date(Math.round((Number(v) - 25569) * 864e5)); return d.toISOString().slice(0, 10); }
+    const t = String(v).trim(); let r;
+    if ((r = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return r[1] + '-' + r[2].padStart(2, '0') + '-' + r[3].padStart(2, '0');
+    if ((r = t.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/))) return r[3] + '-' + r[2].padStart(2, '0') + '-' + r[1].padStart(2, '0');
+    return '';
+  }
+  function leesStatus(v) { const t = tekst(v).toLowerCase(); return M.PROJECTSTATUS.find(x => x.toLowerCase() === t) || 'Concept'; }
+
   async function leesWerkbestand(buffer, bestandsnaam) {
     const wb = await DSM.xlsxLezen.lees(buffer);
     const fouten = [], bron = bestandsnaam || 'Werkbestand';
@@ -241,7 +265,10 @@
     const inst = {};
     (onderKop(await blad(BLADNAMEN.inst), 'Instelling') || []).forEach(r => { inst[tekst(r[0])] = r[1]; });
     const m = M.leegModel();
-    m.naam = tekst(inst['Modelnaam']) || (bestandsnaam || 'Model').replace(/\.xlsx$/i, '');
+    m.naam = tekst(inst['Projectnaam']) || tekst(inst['Modelnaam']) || (bestandsnaam || 'Model').replace(/\.xlsx$/i, '');
+    m.project = M.schoonProject({ versie: tekst(inst['Projectversie']), datum: leesDatum(inst['Datum van de versie']), status: leesStatus(inst['Status']),
+      eigenaar: tekst(inst['Eigenaar']), omschrijving: tekst(inst['Omschrijving']), definitiefOp: Number(inst['Definitief vastgesteld bij invoerversie']) || 0 });
+    if (!('Projectversie' in inst)) m.project = M.projectLeeg();   // ouder werkbestand zonder projectgegevens
     m.invoerversie = Number(inst['Invoerversie']) || 0; m.structuurversie = Number(inst['Structuurversie']) || 0;
     m.volgendeNummer = Number(inst['Volgend activiteitnummer']) || 1;
     m.vervallenIds = tekst(inst["Vervallen ID's"]).split(/[\s,;]+/).filter(Boolean);

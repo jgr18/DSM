@@ -1,3 +1,4 @@
+(window.DSMVERSIES = window.DSMVERSIES || {})['keuze.js'] = '0.9.3';
 /* DSM — voorwaardelijke relaties (◆, soort V) en keuzepunten.
    - Alle ◆-relaties die uit dezelfde activiteit vertrekken, vormen één keuzepunt; die activiteit neemt het besluit.
    - Elke ◆ is een optie; precies één optie wordt uitgevoerd. Er kunnen 2 of meer opties zijn.

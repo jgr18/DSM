@@ -1,3 +1,4 @@
+(window.DSMVERSIES = window.DSMVERSIES || {})['xlsxlezen.js'] = '0.9.3';
 /* DSM — (overgenomen uit de assessmentplanner) eenvoudige Excel-lezer (.xlsx) zonder externe bibliotheek.
    Pakt het bestand uit (zip; gecomprimeerde delen via de ingebouwde DecompressionStream van de browser)
    en leest per tabblad de celwaarden als tekst of getal. Opmaak en formules worden genegeerd

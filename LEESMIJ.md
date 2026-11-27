@@ -1,6 +1,6 @@
 # DSM
 
-**Versie 0.9.2** — het versienummer staat in de kop. Na een update laadt de browser dankzij `?v=0.9.2` achter de scripts en de opmaak de nieuwe bestanden.
+**Versie 0.9.3** — het versienummer staat in de kop. Na een update laadt de browser dankzij `?v=0.9.3` achter de scripts en de opmaak de nieuwe bestanden.
 
 Webtool voor de analyse van projecten en processen met een Design Structure Matrix (DSM). De tool draait volledig in de browser: er is geen server, database of account nodig.
 
@@ -42,6 +42,14 @@ Webtool voor de analyse van projecten en processen met een Design Structure Matr
 - `controle.html` rekent vaste controlevoorbeelden door: ketens, cycli, losse blokken, harde voorwaarden en tegenspraken, gewijzigde regelvolgorde, actualiteit, ID's en een model van 100 activiteiten.
 
 **Nog niet beschikbaar:** het opgemaakte rapport (PDF en Excel met handleiding). Ook afdelingen, beschikbaarheidsdatums, doorlooptijd, capaciteit en simulatie zitten er nog niet in.
+
+## Wijzigingen in versie 0.9.3: projectgegevens en versiecontrole
+- **Projectgegevens:** paneel Project op het tabblad Activiteiten met projectnaam, versie, datum van de versie, status (Concept, Voorlopig, Definitief, Gewijzigd), eigenaar en omschrijving. Versie, status en eigenaar staan ook in de kop.
+- Status **Definitief** wordt automatisch **Gewijzigd** zodra er daarna iets aan het model verandert.
+- **Afdruk:** projectgegevens bovenaan de eerste pagina en in de bronregel van elk onderdeel, met de datum en tijd van afdrukken.
+- **Bestandsnaam** bij opslaan: `DSM <projectnaam> v<versie> <datum van de versie>`, bijv. `DSM Inzetplanning v1.0 2026-11-27.xlsx`.
+- **Werkbestand:** projectgegevens op Toelichting en (wijzigbaar, wordt weer gelezen) op Instellingen. Oudere werkbestanden blijven te openen.
+- **Versiecontrole:** elk script en de opmaak melden hun versie; wijkt er een af, dan toont de DSM een melding met de betrokken bestanden. Ook als controle op de controlepagina.
 
 ## Wijzigingen in versie 0.9.2
 

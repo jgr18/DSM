@@ -1,3 +1,4 @@
+(window.DSMVERSIES = window.DSMVERSIES || {})['model.js'] = '0.9.3';
 /* DSM-werkbank — gegevensmodel: activiteiten, relaties, ID's, validatie en opslag. */
 (function (root) {
   'use strict';
@@ -25,6 +26,7 @@
       zelfiteraties: [],
       scenarios: [],
       keuzepunten: {},
+      project: projectLeeg(),   // projectgegevens (v0.9.3): versie, datum, status, eigenaar, omschrijving; de projectnaam is m.naam
       labelLijstNaam: 'Zekerheid van de informatie',
       labels: LABEL_SJABLOON.map(l => Object.assign({}, l)),   // per model: { letter, naam, kleur, wijzigbaar }; elke relatie hooguit één label (r.label)
       interventies: [],   // { id, datum, maatregel, betreft: [{ soort: act|rel|blok|kp|scen, naam }], wat, reden, overlegdMet, status }
@@ -194,6 +196,7 @@
     m.zelfiteraties = [];
     if (!m.keuzepunten || typeof m.keuzepunten !== 'object' || Array.isArray(m.keuzepunten)) m.keuzepunten = {};
     m.interventies = Array.isArray(m.interventies) ? m.interventies.map(schoonInterventie) : [];
+    m.project = schoonProject(m.project);
     // Vanaf v0.9: labels per model (standaard de lijst Zekerheid: I, V, D).
     m.labels = Array.isArray(m.labels) ? schoonLabels(m.labels) : LABEL_SJABLOON.map(l => Object.assign({}, l));
     if (typeof m.labelLijstNaam !== 'string') m.labelLijstNaam = 'Zekerheid van de informatie';
@@ -218,6 +221,32 @@
   }
 
   DSM.SOORTEN = SOORTEN;
+  /* ---------- projectgegevens (v0.9.3) ---------- */
+  const PROJECTSTATUS = ['Concept', 'Voorlopig', 'Definitief', 'Gewijzigd'];
+  function vandaagIso() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function projectLeeg() { return { versie: '0.1', datum: vandaagIso(), status: 'Concept', eigenaar: '', omschrijving: '', definitiefOp: 0 }; }
+  function schoonProject(p) {
+    const q = Object.assign(projectLeeg(), p || {});
+    return { versie: String(q.versie || '').trim(), datum: /^\d{4}-\d{2}-\d{2}$/.test(q.datum || '') ? q.datum : '', status: PROJECTSTATUS.includes(q.status) ? q.status : 'Concept',
+      eigenaar: String(q.eigenaar || '').trim(), omschrijving: String(q.omschrijving || ''), definitiefOp: Number(q.definitiefOp) || 0 };
+  }
+  /* Staat het project op Definitief en is er daarna iets gewijzigd, dan wordt de status Gewijzigd. Geeft true als dat gebeurde. */
+  function controleerDefinitief(m) {
+    if (m.project && m.project.status === 'Definitief' && m.invoerversie > (m.project.definitiefOp || 0)) { m.project.status = 'Gewijzigd'; return true; }
+    return false;
+  }
+  function zetProject(m, veld, waarde) {
+    m.project = schoonProject(m.project);
+    if (veld === 'status') { m.project.status = PROJECTSTATUS.includes(waarde) ? waarde : m.project.status; m.invoerversie++; if (m.project.status === 'Definitief') m.project.definitiefOp = m.invoerversie; return; }
+    m.project[veld] = String(waarde || '').trim(); m.invoerversie++;
+    if (m.project.status === 'Definitief') m.project.definitiefOp = m.invoerversie;   // projectgegevens zelf aanpassen maakt een definitief project niet "gewijzigd"
+  }
+  const datumNl = d => (/^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d.slice(8, 10) + '-' + d.slice(5, 7) + '-' + d.slice(0, 4) : (d || ''));
+  function projectRegel(m) {
+    const p = m.project || {};
+    return 'Project "' + (m.naam || '') + '"' + (p.versie ? ' · versie ' + p.versie : '') + (p.datum ? ' van ' + datumNl(p.datum) : '') + ' · status ' + (p.status || 'Concept') + (p.eigenaar ? ' · eigenaar ' + p.eigenaar : '');
+  }
+
   /* ---------- labels: per model een eigen lijst; elke relatie hooguit één label ---------- */
   const LABEL_SJABLOON = [
     { letter: 'I', naam: 'Indicatief', kleur: '9A3412', wijzigbaar: true },
@@ -328,7 +357,24 @@
     }).filter(Boolean);
   }
 
+  /* ---------- versiecontrole (v0.9.3): komen alle geladen bestanden uit dezelfde versie? ---------- */
+  function versiecontrole(doc) {
+    doc = doc || (typeof document !== 'undefined' ? document : null); if (!doc) return [];
+    const meta = doc.querySelector('meta[name="dsm-versie"]'), verwacht = meta ? meta.content : '';
+    if (!verwacht) return [];
+    const uit = [], gemeld = (typeof window !== 'undefined' && window.DSMVERSIES) || {};
+    doc.querySelectorAll('script[src*="js/"]').forEach(sc => {
+      const naam = (sc.getAttribute('src').match(/js\/([a-z]+\.js)/i) || [])[1]; if (!naam) return;
+      const v = gemeld[naam];
+      if (v !== verwacht) uit.push({ bestand: 'js/' + naam, versie: v || 'niet geladen' });
+    });
+    const css = (getComputedStyle(doc.documentElement).getPropertyValue('--dsm-versie') || '').trim().replace(/["']/g, '');
+    if (doc.querySelector('link[href*="style.css"]') && css !== verwacht) uit.push({ bestand: 'css/style.css', versie: css || 'oud (zonder versienummer)' });
+    return uit.map(x => Object.assign(x, { verwacht }));
+  }
+
   DSM.model = {
+    versiecontrole, PROJECTSTATUS, projectLeeg, schoonProject, zetProject, controleerDefinitief, projectRegel, datumNl,
     LABEL_SJABLOON, MAX_LABELS, schoonLabels, vindLabel, zetLabel, voegLabelToe, wijzigLabel, verwijderLabel, verplaatsLabel, labelTelling,
     STATUSSEN, MAATREGELEN, schoonInterventie, voegInterventieToe, wijzigInterventie, verwijderInterventie, betreftTekst, leesBetreft,
     leegModel, maakId, vind, vindRelatie, plakActiviteiten, wijzigActiviteit, relatiesVan,

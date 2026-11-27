@@ -1,3 +1,4 @@
+(window.DSMVERSIES = window.DSMVERSIES || {})['xlsx.js'] = '0.9.3';
 /* DSM — (overgenomen uit de assessmentplanner) eenvoudige Excel-schrijver (.xlsx) zonder externe bibliotheek.
    Ondersteunt: meerdere tabbladen, tekst en getallen, vet, tekstkleur, vulkleur, centreren,
    dunne randen, dikke randen (boven, of per kant in een eigen kleur), kolombreedtes en vastgezette rijen/kolommen. */

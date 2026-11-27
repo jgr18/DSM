@@ -1,3 +1,4 @@
+(window.DSMVERSIES = window.DSMVERSIES || {})['app.js'] = '0.9.3';
 /* DSM — schermen en bediening. */
 (function () {
   'use strict';
@@ -20,7 +21,15 @@
   function bewaar() {
     if (!M.bewaarLokaal(m)) toonFouten([{ bron: 'Browseropslag', melding: 'Het model kon niet in de browser worden bewaard.', herstel: 'Gebruik "Opslaan" om een modelbestand te maken.' }]);
   }
-  function na(wijziging) { bewaar(); renderKop(); return wijziging; }
+  function na(wijziging) {
+    if (M.controleerDefinitief(m)) toonLet('De projectstatus is veranderd van <b>Definitief</b> in <b>Gewijzigd</b>, omdat er na het vaststellen iets is aangepast. Zet de status weer op Definitief als de wijziging is vastgesteld (en verhoog eventueel het versienummer).');
+    bewaar(); renderKop(); return wijziging;
+  }
+  function toonLet(html) {
+    const mk = $('#meldingen'); if (!mk) return;
+    const d = document.createElement('div'); d.className = 'melding let'; d.setAttribute('role', 'status');
+    d.innerHTML = '<div>' + html + '</div><button class="sluit" data-sluit aria-label="Sluiten">×</button>'; mk.appendChild(d);
+  }
 
   /* ---------- meldingen ---------- */
   function toonFouten(fouten, titel) {
@@ -38,6 +47,9 @@
   /* ---------- kop en tabs ---------- */
   function renderKop() {
     $('#modelnaam').value = m.naam;
+    const pn = document.querySelector('[data-proj="naam"]'); if (pn && document.activeElement !== pn) pn.value = m.naam;
+    const p = m.project || {}, pk = $('#knop-project');
+    if (pk) { pk.className = 'projectpil st-' + (p.status || 'Concept').toLowerCase(); pk.innerHTML = (p.versie ? 'versie ' + esc(p.versie) + ' · ' : '') + esc(p.status || 'Concept') + (p.eigenaar ? ' · ' + esc(p.eigenaar) : ''); }
     $('#meta').textContent = 'Invoerversie ' + m.invoerversie + ' · ' + m.activiteiten.length + ' activiteiten · ' + m.relaties.length + ' relaties';
     const s = M.analyseStatus(m), el = $('#status');
     el.className = 'status ' + s.status; el.textContent = s.tekst;
@@ -56,7 +68,7 @@
   function naarTab(tab) { ui.tab = tab; wisMeldingen(); render(); window.scrollTo(0, 0); }
 
   document.querySelector('.tabbalk').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) naarTab(b.dataset.tab); });
-  $('#modelnaam').addEventListener('change', e => { m.naam = e.target.value.trim() || 'Naamloos model'; m.invoerversie++; na(); });
+  $('#modelnaam').addEventListener('change', e => { m.naam = e.target.value.trim() || 'Naamloos model'; m.invoerversie++; if (m.project && m.project.status === 'Definitief') m.project.definitiefOp = m.invoerversie; na(); });
 
   /* ---------- bestand ---------- */
   function heeftInhoud() { return m.activiteiten.length > 0; }
@@ -86,7 +98,14 @@
     document.body.appendChild(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 1500);
   }
-  const bestandsnaam = ext => (m.naam || 'model').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') + '_v' + m.invoerversie + ext;
+  /* Bestandsnaam: "DSM <projectnaam> v<projectversie> <datum van die versie>", bijv. DSM Inzetplanning v1.0 2026-11-27.xlsx */
+  const bestandsnaam = ext => {
+    const p = m.project || {}, schoon = t => String(t || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '').replace(/\s+/g, ' ').trim();
+    const delen = ['DSM', schoon(m.naam) || 'model'];
+    if (schoon(p.versie)) delen.push('v' + schoon(p.versie).replace(/^v/i, ''));
+    if (p.datum) delen.push(p.datum);
+    return delen.join(' ') + ext;
+  };
   function opslaanExcel() {
     if (!m.activiteiten.length) { toonFouten([{ bron: 'Opslaan', melding: 'Er zijn nog geen activiteiten om op te slaan.', herstel: 'Voeg eerst activiteiten toe.' }]); return; }
     const naam = bestandsnaam('.xlsx');
@@ -155,7 +174,7 @@
         '<td class="rechts"><button class="knop klein-k gevaar" data-act="weg" data-id="' + a.id + '" aria-label="' + a.id + ' verwijderen" title="' + a.id + ' verwijderen">✕</button></td></tr>';
     }).join('');
     inhoud.innerHTML =
-      '<section class="kolom smal">' +
+      '<section class="kolom smal">' + projectPaneel() +
         '<div class="paneel"><h2>Snel toevoegen of plakken</h2>' +
         '<p class="uitleg">Eén activiteit per regel: alleen een naam, of <span class="mono">naam ⇥ verantwoordelijke</span>. Plakken uit Excel werkt direct (tab of puntkomma). Nieuwe ID\'s worden automatisch uitgegeven en nooit hergebruikt.</p>' +
         '<label class="veld">Regels<textarea id="plak" rows="8" class="mono" placeholder="Klanteisen vastleggen&#9;Productmanager&#10;Conceptontwerp&#9;Ontwerp"></textarea></label>' +
@@ -169,6 +188,26 @@
         '<tbody id="act-rijen">' + rijen + '</tbody><tfoot><tr><td></td><td class="mono klein">' + M.maakId(m.volgendeNummer) + '</td><td colspan="5"><label class="verborgen" for="snel">Nieuwe activiteit</label><input id="snel" placeholder="Typ een naam en druk Enter"></td></tr></tfoot></table></div>' +
       '</section>';
   }
+
+  /* Projectgegevens: naam, versie, datum, status, eigenaar en omschrijving (v0.9.3). */
+  function projectPaneel() {
+    const p = m.project || {};
+    return '<div class="paneel projectpaneel" id="projectpaneel"><div class="rij tussen"><h2>Project</h2><span class="projectpil st-' + (p.status || 'Concept').toLowerCase() + '">' + esc(p.status || 'Concept') + '</span></div>' +
+      '<label class="veld">Projectnaam<input data-proj="naam" value="' + esc(m.naam) + '"></label>' +
+      '<div class="raster2"><label class="veld">Versie<input data-proj="versie" value="' + esc(p.versie || '') + '" placeholder="bijv. 1.0"></label><label class="veld">Datum van deze versie<input type="date" data-proj="datum" value="' + esc(p.datum || '') + '"></label></div>' +
+      '<div class="raster2"><label class="veld">Status<select data-proj="status">' + M.PROJECTSTATUS.map(x => '<option' + (p.status === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></label><label class="veld">Eigenaar van het bestand<input data-proj="eigenaar" value="' + esc(p.eigenaar || '') + '" placeholder="naam"></label></div>' +
+      '<label class="veld">Waar gaat dit project over?<textarea rows="3" data-proj="omschrijving" placeholder="Korte omschrijving: doel, afbakening, betrokkenen">' + esc(p.omschrijving || '') + '</textarea></label>' +
+      '<p class="klein">Staat de status op <b>Definitief</b> en wijzig je daarna iets aan het model, dan wordt de status automatisch <b>Gewijzigd</b>. Deze gegevens staan in de kop, op elke afdruk en in het werkbestand.</p></div>';
+  }
+  inhoud.addEventListener('change', e => {
+    const el = e.target.closest('[data-proj]'); if (!el) return;
+    if (el.dataset.proj === 'naam') m.naam = el.value.trim() || 'Naamloos model';
+    else M.zetProject(m, el.dataset.proj, el.value);
+    if (el.dataset.proj === 'naam') { m.invoerversie++; if (m.project.status === 'Definitief') m.project.definitiefOp = m.invoerversie; }
+    na();
+    const pp = $('#projectpaneel'); if (pp && el.dataset.proj === 'status') pp.outerHTML = projectPaneel();
+  });
+  $('#knop-project').addEventListener('click', () => { naarTab('activiteiten'); const pp = $('#projectpaneel'); if (pp) { pp.scrollIntoView({ block: 'start' }); const i = pp.querySelector('[data-proj="versie"]'); if (i) i.focus(); } });
 
   /* Slepen aan de ID (muis en touch) en Alt + pijl (toetsenbord). */
   let sleep = null;
@@ -343,12 +382,19 @@
   }
 
   /* Punt 7: celgrootte groeit mee met de beschikbare ruimte (tussen 22 en 40 px). */
+  /* Celgrootte (v0.9.1): de matrix gebruikt de beschikbare breedte én hoogte van het venster.
+     Vakjes tussen 22 en 40 px; pas als de matrix bij 22 px niet past, verschijnt een scrollbalk. */
   function pasCelAan(kader) {
     const tabel = kader && kader.querySelector('table.dsm'); if (!tabel) return;
     const n = tabel.tHead.rows[0].querySelectorAll('th[data-j]').length; if (!n) return;
     let labels = 0; tabel.tHead.rows[0].querySelectorAll('th:not([data-j])').forEach(th => { labels += th.offsetWidth; });
-    const ruimte = kader.clientWidth - labels - 2;
-    const cel = Math.max(22, Math.min(40, Math.floor(ruimte / n)));
+    const menu = document.querySelector('.vast-menu'), menuH = menu ? menu.offsetHeight : 0;
+    const maxH = Math.max(320, window.innerHeight - menuH - 24);
+    kader.style.maxHeight = maxH + 'px';
+    const kopH = tabel.tHead.rows[0].offsetHeight || 30;
+    const opBreedte = Math.floor((kader.clientWidth - labels - 2) / n);
+    const opHoogte = Math.floor((maxH - kopH - 16) / n);
+    const cel = Math.max(22, Math.min(40, opBreedte, opHoogte));
     tabel.style.setProperty('--cel', cel + 'px');
     tabel.style.setProperty('--celtekst', (cel >= 34 ? 13 : cel >= 28 ? 12 : 11) + 'px');
   }
@@ -1209,11 +1255,21 @@
   const kengetalTabel = (kol, rijen) => '<table class="lijst"><thead><tr><th>Kengetal</th>' + kol.map(k => '<th class="num">' + k + '</th>').join('') + '</tr></thead><tbody>' +
     rijen.map(r => '<tr><td>' + r[0] + '</td>' + r.slice(1).map(v => '<td class="num">' + v + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
 
+  /* De afdrukdatum en -tijd is het moment van afdrukken, niet het moment waarop de voorvertoning werd opgebouwd. */
+  function werkAfdruktijdBij() { const t = new Date().toLocaleString('nl-NL'); document.querySelectorAll('.afdruktijd').forEach(e => { e.textContent = t; }); }
+  window.addEventListener('beforeprint', werkAfdruktijdBij);
+
   function renderRapport() {
     const a = m.analyse, datum = new Date().toLocaleString('nl-NL'), k = ui.afdruk;
     const actueel = a && a.structuurversie === m.structuurversie && a.instellingenversie === m.instellingenversie;
-    const bronBasis = 'Model "' + esc(m.naam) + '" · invoerversie ' + m.invoerversie + (a ? ' · analyse op invoerversie ' + a.invoerversie + (actueel ? '' : ' (verouderd)') : '') + ' · ' + datum;
-    let n = 0, h = '';
+    const tijd = '<span class="afdruktijd">' + esc(datum) + '</span>';
+    const bronBasis = esc(M.projectRegel(m)) + ' · invoerversie ' + m.invoerversie + (a ? ' · analyse op invoerversie ' + a.invoerversie + (actueel ? '' : ' (verouderd)') : '') + ' · afgedrukt op ' + tijd;
+    const p = m.project || {};
+    let n = 0, h = '<div class="afdrukprojectkop"><h1>' + esc(m.naam) + '</h1><dl class="afdrukproject">' +
+      '<dt>Projectnaam</dt><dd>' + esc(m.naam) + '</dd><dt>Versie</dt><dd>' + esc(p.versie || '—') + (p.datum ? ' van ' + esc(M.datumNl(p.datum)) : '') + '</dd>' +
+      '<dt>Status</dt><dd><span class="projectpil st-' + esc((p.status || 'Concept').toLowerCase()) + '">' + esc(p.status || 'Concept') + '</span></dd><dt>Eigenaar</dt><dd>' + esc(p.eigenaar || '—') + '</dd>' +
+      (p.omschrijving ? '<dt>Omschrijving</dt><dd class="omschrijving">' + esc(p.omschrijving).replace(/\n/g, '<br>') + '</dd>' : '') +
+      '<dt>Afgedrukt op</dt><dd>' + tijd + '</dd></dl></div>';
     const kop = (titel, bron) => '<div' + (n++ ? ' class="pagina-breuk"' : '') + '><h2>' + titel + '</h2><div class="bron">' + (bron || bronBasis) + '</div></div>';
     const geenA = '<p class="klein">Nog geen analyse. Klik rechtsboven op <b>Analyse uitvoeren</b>.</p>';
     const bi = a ? blokInfo(a) : null;
@@ -1314,7 +1370,17 @@
     if (t.dataset && t.dataset.afdruk) { ui.afdruk[t.dataset.afdruk] = t.checked; renderRapport(); return; }
     if (t.id === 'exp-xlsx') opslaanExcel();
     else if (t.id === 'exp-json') opslaanJson();
-    else if (t.id === 'exp-print') window.print();
+    else if (t.id === 'exp-print') { werkAfdruktijdBij(); window.print(); }
+  });
+
+  /* Versiecontrole: waarschuw als de browser een deel van de bestanden uit een oudere versie gebruikt. */
+  window.addEventListener('load', () => {
+    const fout = M.versiecontrole(); if (!fout.length) return;
+    const div = document.createElement('div'); div.className = 'melding fout versiemelding'; div.setAttribute('role', 'alert');
+    div.innerHTML = '<div><b>Niet alle bestanden zijn bijgewerkt.</b> De DSM verwacht versie ' + esc(fout[0].verwacht) + ', maar de browser gebruikt: ' +
+      fout.map(x => '<span class="mono">' + esc(x.bestand) + '</span> (' + esc(x.versie) + ')').join(', ') +
+      '. <b>Herstel:</b> wacht een paar minuten (GitHub Pages werkt bestanden met enige vertraging bij) en ververs met <b>Ctrl + F5</b>. Blijft deze melding staan, controleer dan of deze bestanden in de repository zijn overschreven.</div>';
+    const mk = $('#meldingen'); mk.parentNode.insertBefore(div, mk);
   });
 
   render();
